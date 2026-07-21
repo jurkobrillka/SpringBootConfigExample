@@ -1,0 +1,33 @@
+# ================================================================================
+# PHASE 4: STAGE PROFILE
+# A middle ground between dev and prod: infrastructure looks like production
+# (real Postgres, real-ish integrations) but points at sandbox/staging
+# endpoints so nobody accidentally touches real customer data or real money.
+# Activated the same way as prod: SPRING_PROFILES_ACTIVE=stage as an OS env var.
+# ================================================================================
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:appdb_stage}
+    driver-class-name: org.postgresql.Driver
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      # staging is disposable/reset-able, so "update" is acceptable here even
+      # though it's forbidden in prod - a judgment call, not a hard rule.
+      ddl-auto: update
+    show-sql: false
+
+app:
+  payment:
+    # staging still talks to the SANDBOX gateway, never the real one
+    api-url: https://sandbox.payments.example.com
+    timeout-ms: 4000
+  mail:
+    enabled: true
+
+logging:
+  level:
+    root: INFO
+    com.tms.springbootconfigexample: INFO

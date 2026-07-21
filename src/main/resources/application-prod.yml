@@ -1,0 +1,42 @@
+# ================================================================================
+# PHASE 4: PROD PROFILE
+# Activated in real deployments via the OS environment variable
+# SPRING_PROFILES_ACTIVE=prod (PHASE 3 precedence rule #3 - env vars beat
+# whatever spring.profiles.active says in application.yml).
+#
+# GOLDEN RULE (PHASE 4 "what does NOT belong in profiles"): no production
+# secret, password, or API key is ever written as a literal value below.
+# Every sensitive field is a ${PLACEHOLDER} that Spring resolves from an OS
+# environment variable injected by Docker/Kubernetes/CI at deploy time. That
+# is exactly what makes this file safe to commit to git.
+# ================================================================================
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:appdb}
+    driver-class-name: org.postgresql.Driver
+    # no default here on purpose: if DB_USERNAME/DB_PASSWORD aren't supplied by
+    # the environment, startup should fail loudly instead of silently
+    # connecting with a guessable placeholder.
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      # NEVER let Hibernate auto-generate/alter a production schema. Schema
+      # changes go through a migration tool (Flyway/Liquibase); Hibernate is
+      # only allowed to VALIDATE that the schema matches the entities.
+      ddl-auto: validate
+    show-sql: false
+
+app:
+  payment:
+    # the real gateway - no default value, must be supplied by the environment
+    api-url: ${PAYMENT_API_URL}
+    timeout-ms: 5000
+  mail:
+    enabled: true
+
+logging:
+  level:
+    root: WARN
+    com.tms.springbootconfigexample: INFO

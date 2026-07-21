@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spring Boot Config &mdash; Knowledge</title>
+<style>
+  :root {
+    --bg: #F6F7F9;
+    --surface: #FFFFFF;
+    --surface-2: #EEF0F4;
+    --ink: #1A2029;
+    --muted: #667085;
+    --faint: #98A2B3;
+    --accent: #4C5FD5;
+    --accent-bg: #EAECFB;
+    --good: #1F9254;
+    --good-bg: #E7F6ED;
+    --warn: #9A5B0A;
+    --warn-bg: #FBF0DD;
+    --bad: #C0392B;
+    --bad-bg: #FBEAE8;
+    --border: #E2E5EA;
+    --radius: 12px;
+    --mono: ui-monospace, "JetBrains Mono", "Fira Code", "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #10141B; --surface: #171C24; --surface-2: #1D232D;
+      --ink: #E7EAF0; --muted: #8B93A3; --faint: #5B6472;
+      --accent: #93A2FF; --accent-bg: #232A45;
+      --good: #4ADE80; --good-bg: #163524;
+      --warn: #F5C463; --warn-bg: #3A2C10;
+      --bad: #F1948A; --bad-bg: #3A1917;
+      --border: #262D38;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  code { font-family: var(--mono); background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-size: 0.92em; }
+  a { color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 12px 24px; background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(8px); border-bottom: 1px solid var(--border);
+  }
+  .topbar .brand { font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: var(--ink); text-decoration: none; }
+  .topbar .switch { display: flex; gap: 8px; }
+  .topbar .switch a { font-family: var(--mono); font-size: 12px; font-weight: 700; text-decoration: none; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+  .topbar .switch a.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  main { max-width: 980px; margin: 0 auto; padding: 40px 24px 120px; display: flex; flex-direction: column; gap: 48px; }
+
+  header.page { display: flex; flex-direction: column; gap: 12px; }
+  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  h1 { margin: 0; font-size: clamp(28px, 4vw, 40px); font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; }
+  .lede { margin: 0; max-width: 70ch; color: var(--muted); font-size: 15.5px; }
+
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; }
+  nav.toc a { font-family: var(--mono); font-size: 12px; font-weight: 600; text-decoration: none; color: var(--accent); background: var(--accent-bg); padding: 6px 10px; border-radius: 999px; }
+
+  section { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 70px; }
+  .topic-head { display: flex; align-items: center; gap: 12px; }
+  .pill { font-family: var(--mono); font-size: 12px; font-weight: 800; color: var(--accent); background: var(--accent-bg); padding: 4px 10px; border-radius: 999px; letter-spacing: .03em; }
+  h2 { margin: 0; font-size: 21px; font-weight: 700; }
+  h3 { margin: 18px 0 0; font-size: 15px; font-weight: 700; color: var(--ink); }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; }
+  .explain { font-size: 14.5px; color: var(--ink); margin: 0; }
+  .explain b { color: var(--ink); }
+  .explain.muted { color: var(--muted); }
+  ul.plain, ol.plain { margin: 0; padding-left: 20px; font-size: 14.5px; display: flex; flex-direction: column; gap: 6px; }
+  ul.plain li, ol.plain li { padding-left: 2px; }
+
+  .callout { display: flex; flex-direction: column; gap: 5px; padding: 12px 14px; border-radius: 8px; font-size: 13.5px; }
+  .callout.warn { background: var(--warn-bg); color: var(--warn); }
+  .callout.good { background: var(--good-bg); color: var(--good); }
+  .callout.bad { background: var(--bad-bg); color: var(--bad); }
+  .callout .tag { font-family: var(--mono); font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+  .callout span.body { color: var(--ink); opacity: .92; }
+
+  .diagram { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 18px; background: var(--surface-2); border-radius: 10px; }
+  .diagram.column { flex-direction: column; align-items: stretch; }
+  .box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; font-size: 13px; font-family: var(--mono); text-align: center; flex: 1 1 140px; }
+  .box.accent { border-color: var(--accent); color: var(--accent); }
+  .box.good { border-color: var(--good); color: var(--good); }
+  .box.warn { border-color: var(--warn); color: var(--warn); }
+  .box .cap { display: block; font-family: var(--sans); font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .arrow { color: var(--faint); font-size: 18px; flex: 0 0 auto; }
+  .stack { display: flex; flex-direction: column; gap: 0; }
+  .layer { border: 1px solid var(--border); background: var(--surface); padding: 10px 14px; font-size: 12.5px; font-family: var(--mono); position: relative; }
+  .layer:first-child { border-radius: 8px 8px 0 0; }
+  .layer:last-child { border-radius: 0 0 8px 8px; }
+  .layer.hi { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .layer .cap { font-family: var(--sans); color: var(--muted); font-weight: 400; }
+
+  .ladder { display: flex; flex-wrap: wrap; gap: 0; }
+  .rung { flex: 1 1 140px; padding: 0 14px; position: relative; }
+  .rung:not(:last-child)::after { content: "\2192"; position: absolute; right: -3px; top: 4px; color: var(--faint); }
+  .rung .n { font-family: var(--mono); font-size: 11px; color: var(--accent); font-weight: 800; }
+  .rung .name { font-family: var(--mono); font-size: 12.5px; font-weight: 700; display: block; margin: 2px 0; }
+  .rung .d { font-size: 11.5px; color: var(--muted); }
+  .rung.win .name { color: var(--good); }
+
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+
+  .codeblock { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .codeblock .file { font-family: var(--mono); font-size: 11px; color: var(--muted); background: var(--surface); padding: 6px 12px; border-bottom: 1px solid var(--border); }
+  .codeblock pre { margin: 0; padding: 14px 16px; overflow-x: auto; }
+  .codeblock code { background: none; padding: 0; font-size: 12.5px; line-height: 1.65; color: var(--ink); white-space: pre; }
+  .codeblock .ann { color: var(--accent); font-weight: 600; }
+  .codeblock .ph { color: var(--good); }
+  .codeblock .cm { color: var(--faint); font-style: italic; }
+
+  table.dt { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.dt th, table.dt td { border: 1px solid var(--border); padding: 8px 10px; text-align: center; }
+  table.dt th { background: var(--surface-2); font-family: var(--mono); font-weight: 700; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .03em; }
+  table.dt td:first-child { text-align: left; font-family: var(--mono); font-weight: 700; }
+  table.dt .yes { color: var(--good); font-weight: 700; }
+  table.dt .no { color: var(--warn); font-weight: 700; }
+  .table-scroll { overflow-x: auto; }
+
+  .setting { border-top: 1px dashed var(--border); padding-top: 14px; }
+  .setting:first-of-type { border-top: none; padding-top: 0; }
+  .setting .name { font-family: var(--mono); font-weight: 800; font-size: 14.5px; color: var(--accent); }
+
+  .mermaid-wrap { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 18px; overflow-x: auto; }
+  .mermaid-wrap .mermaid { display: flex; justify-content: center; }
+  .mermaid-wrap svg { max-width: 100%; height: auto; }
+  .diagram-label { font-family: var(--mono); font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: -4px; }
+
+  footer.page { font-size: 12.5px; color: var(--faint); border-top: 1px solid var(--border); padding-top: 20px; }
+
+  @media (max-width: 640px) {
+    .rung:not(:last-child)::after { content: "\2193"; right: 50%; top: auto; bottom: -14px; }
+    .ladder { flex-direction: column; }
+    .rung { padding: 0 0 22px 0; }
+  }
+</style>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  mermaid.initialize({
+    startOnLoad: true,
+    securityLevel: "loose",
+    theme: isDark ? "dark" : "base",
+    themeVariables: isDark ? {
+      primaryColor: "#232A45", primaryTextColor: "#E7EAF0", primaryBorderColor: "#93A2FF",
+      lineColor: "#5B6472", secondaryColor: "#1D232D", tertiaryColor: "#171C24",
+      fontFamily: "ui-monospace, JetBrains Mono, monospace", fontSize: "13px"
+    } : {
+      primaryColor: "#EAECFB", primaryTextColor: "#1A2029", primaryBorderColor: "#4C5FD5",
+      lineColor: "#98A2B3", secondaryColor: "#EEF0F4", tertiaryColor: "#FFFFFF",
+      fontFamily: "ui-monospace, JetBrains Mono, monospace", fontSize: "13px"
+    }
+  });
+</script>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="brand" href="index.html">&larr; Spring Boot Config</a>
+  <nav class="switch">
+    <a class="active" href="knowledge.html">Knowledge</a>
+    <a href="recap.html">Recap</a>
+  </nav>
+</div>
+
+<main>
+  <header class="page">
+    <span class="eyebrow">Knowledge &middot; full deep-dive</span>
+    <h1>How Spring Boot Configuration Actually Works</h1>
+    <p class="lede">
+      Written for a complete beginner. No analogies from outside programming &mdash;
+      every explanation uses real IT concepts: files, processes, environment
+      variables, servers, deployments. Every example is something that
+      genuinely happens in a real company.
+    </p>
+    <nav class="toc">
+      <a href="#why">Why config exists</a>
+      <a href="#sources">The 5 sources</a>
+      <a href="#precedence">Precedence</a>
+      <a href="#profiles">Profiles</a>
+      <a href="#settings">Setting by setting</a>
+      <a href="#env-file">.env files</a>
+      <a href="#secrets-service">External secrets services</a>
+      <a href="#orchestration">Orchestration vs secrets</a>
+      <a href="#keyvault">Worked example: Key Vault</a>
+      <a href="#lifecycle">Full lifecycle: click to pod</a>
+    </nav>
+  </header>
+
+  <section id="why">
+    <div class="topic-head"><span class="pill">01</span><h2>Why configuration exists at all</h2></div>
+    <div class="card">
+      <p class="explain"><b>The problem:</b> a Spring Boot application gets compiled once into a single file &mdash; a <code>.jar</code>. That same file then has to run in several completely different places: on a developer's laptop, on a test server, and in production. Each of those places needs a different database address, different logging detail, different API endpoints.</p>
+      <p class="explain">If those values were hardcoded directly into the Java source code, changing them would mean editing code, recompiling, and building a brand new <code>.jar</code> &mdash; just to point the app at a different database. That is slow, and it is dangerous: every "just a config change" would carry the full risk of a code change (new bugs, a new build, a new deployment).</p>
+      <div class="diagram">
+        <div class="box good">One compiled .jar<span class="cap">built exactly once</span></div>
+        <span class="arrow">&rarr;</span>
+        <div class="box">runs on a laptop<span class="cap">dev config</span></div>
+        <div class="box">runs on a test server<span class="cap">test config</span></div>
+        <div class="box">runs in production<span class="cap">prod config</span></div>
+      </div>
+      <div class="callout good"><span class="tag">The fix</span><span class="body">Configuration is kept <i>outside</i> the compiled code, in text files and system settings that Spring Boot reads at startup. The exact same <code>.jar</code> behaves differently depending on what configuration it finds around it &mdash; no rebuild required.</span></div>
+    </div>
+  </section>
+
+  <section id="sources">
+    <div class="topic-head"><span class="pill">02</span><h2>The 5 places Spring Boot reads configuration from</h2></div>
+    <div class="card">
+      <p class="explain">Spring Boot doesn't read configuration from just one place. It checks five different sources, in a fixed order, and merges everything it finds into one big lookup table (Spring calls this the <b>Environment</b>).</p>
+      <div class="grid2">
+        <div class="callout good"><span class="tag">1. application.yml</span><span class="body">A text file packaged <i>inside</i> the .jar itself. Holds the baseline defaults every environment shares.</span></div>
+        <div class="callout good"><span class="tag">2. application-{profile}.yml</span><span class="body">Also packaged inside the .jar, but only activated when a specific profile (e.g. <code>prod</code>) is selected. Overlays on top of file 1.</span></div>
+        <div class="callout good"><span class="tag">3. Environment Variables</span><span class="body">OS-level key/value pairs set <i>outside</i> the app &mdash; by a shell, a Docker container definition, or a Kubernetes pod spec.</span></div>
+        <div class="callout good"><span class="tag">4. JVM Properties (-D)</span><span class="body">Passed directly to the Java process at the moment it starts: <code>java -Dserver.port=9090 -jar app.jar</code>.</span></div>
+        <div class="callout good"><span class="tag">5. Command-line Arguments (--)</span><span class="body">Passed to <i>the Spring Boot application itself</i>, after the jar: <code>java -jar app.jar --server.port=9090</code>.</span></div>
+      </div>
+      <p class="explain muted">Sources 1 and 2 physically live inside the built artifact. Sources 3, 4, and 5 are supplied by whatever launches the process &mdash; a shell script, a CI/CD pipeline, a container orchestrator &mdash; and are never baked into the <code>.jar</code>.</p>
+    </div>
+  </section>
+
+  <section id="precedence">
+    <div class="topic-head"><span class="pill">03</span><h2>Precedence &mdash; what happens when the same key is set twice</h2></div>
+    <div class="card">
+      <p class="explain"><b>The core rule:</b> if the same property (say, <code>server.port</code>) is set in more than one of the five sources, the source further to the right in this chain always wins. Nothing is merged field-by-field for a single key &mdash; the highest-priority source's value is simply the one used.</p>
+      <div class="diagram column">
+        <div class="ladder">
+          <div class="rung"><span class="n">1</span><span class="name">application.yml</span><span class="d">packaged default</span></div>
+          <div class="rung"><span class="n">2</span><span class="name">application-{profile}.yml</span><span class="d">packaged, per-profile</span></div>
+          <div class="rung"><span class="n">3</span><span class="name">Env variables</span><span class="d">set by Docker/K8s/CI</span></div>
+          <div class="rung"><span class="n">4</span><span class="name">JVM -D flags</span><span class="d">set at process launch</span></div>
+          <div class="rung win"><span class="n">5</span><span class="name">CLI --args</span><span class="d">always wins</span></div>
+        </div>
+      </div>
+      <p class="explain">A concrete example that happens in real deployments: <code>application.yml</code> sets <code>server.port: 8080</code> as a sane local default. A Kubernetes pod spec sets the environment variable <code>SERVER_PORT=8081</code> because the platform decided which port to expose. The app starts and listens on <b>8081</b> &mdash; the environment variable, being higher in the chain, wins over the packaged default. Nobody edited any file to make that happen.</p>
+      <div class="codeblock">
+        <div class="file">watch the same key win, one override at a time (Windows / cmd)</div>
+        <pre><code>mvnw.cmd spring-boot:run                                  <span class="cm"># port 8080, from application.yml</span>
+SET SERVER_PORT=8081 &amp; mvnw.cmd spring-boot:run           <span class="cm"># 8081 -- env var beats application.yml</span>
+mvnw.cmd spring-boot:run -Dspring-boot.run.jvmArguments=-Dserver.port=8082   <span class="cm"># 8082</span>
+mvnw.cmd spring-boot:run -Dspring-boot.run.arguments=--server.port=8083     <span class="cm"># 8083 -- wins</span></code></pre>
+      </div>
+      <div class="callout warn"><span class="tag">Why this matters in practice</span><span class="body">JVM properties (<code>-D</code>) exist mainly for CI/CD pipelines and automated tests &mdash; e.g. a pipeline running many test jobs in parallel starts each one on a random free port (<code>-Dserver.port=0</code>) so the jobs don't collide, without editing any committed file. Command-line arguments are the escape hatch for a genuine one-off: starting the app manually, once, with a temporary override.</span></div>
+    </div>
+  </section>
+
+  <section id="profiles">
+    <div class="topic-head"><span class="pill">04</span><h2>Profiles &mdash; what belongs there, what never does</h2></div>
+    <div class="card">
+      <p class="explain"><b>What a profile is:</b> a named variant of configuration. <code>application-dev.yml</code>, <code>application-stage.yml</code>, and <code>application-prod.yml</code> each hold only the values that differ for that environment; everything shared stays in the base <code>application.yml</code>. Spring activates one of them via <code>spring.profiles.active=prod</code>.</p>
+      <div class="diagram column">
+        <div class="stack">
+          <div class="layer hi">application.yml <span class="cap">&mdash; shared base, always loaded</span></div>
+          <div class="layer">application-dev.yml <span class="cap">&mdash; H2 in-memory DB, DEBUG logs, sandbox API URL</span></div>
+          <div class="layer">application-stage.yml <span class="cap">&mdash; real Postgres, sandbox API URL</span></div>
+          <div class="layer">application-prod.yml <span class="cap">&mdash; real Postgres, real API URL via env var</span></div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="callout good"><span class="tag">Belongs in a profile</span><span class="body">Infrastructure differences only: database connection, external service URLs, logging verbosity, cache on/off.</span></div>
+        <div class="callout warn"><span class="tag">Never belongs in a profile</span><span class="body">Business logic that branches on the profile name (<code>if (profile.equals("dev")) skipValidation()</code>), or a literal password/API key written directly in the file.</span></div>
+      </div>
+      <p class="explain muted">Rule of thumb: the compiled <code>.jar</code> must behave identically as <i>code</i> in every environment. Only the external configuration around it should differ &mdash; this is Factor III of the widely-referenced "12-Factor App" methodology for cloud-native applications.</p>
+      <div class="callout bad"><span class="tag">Gotcha</span><span class="body">Deleting a key from <code>application-prod.yml</code> does <b>not</b> make it "unset". Profile files overlay the base file, they don't replace it &mdash; so the value simply falls back to whatever <code>application.yml</code> already defines. This has caused real incidents: someone assumes removing a line disables a feature in prod, but the base file's default silently takes over instead.</span></div>
+    </div>
+  </section>
+
+  <section id="settings">
+    <div class="topic-head"><span class="pill">05</span><h2>Setting by setting &mdash; where each value actually belongs</h2></div>
+    <div class="card">
+      <p class="explain">The legend: <b>!!Yes!!</b> marks the one place you'd actually set the value day to day. A plain <code>Yes</code> means it's technically overridable there too (the precedence chain allows it), but it's an escape hatch, not where you'd deliberately configure it.</p>
+      <div class="table-scroll">
+        <table class="dt">
+          <thead><tr><th>Setting</th><th>application.yml</th><th>profile.yml</th><th>Env vars</th><th>JVM -D</th><th>CLI --</th></tr></thead>
+          <tbody>
+            <tr><td>spring.application.name</td><td class="yes">!!Yes!!</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+            <tr><td>server.port</td><td class="yes">!!Yes!!</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+            <tr><td>spring.datasource.url</td><td>No</td><td class="yes">!!Yes!!</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+            <tr><td>datasource username/password</td><td>No</td><td>Yes (placeholder)</td><td class="yes">!!Yes!!</td><td>Yes</td><td>Yes</td></tr>
+            <tr><td>ddl-auto</td><td>No</td><td class="yes">!!Yes!!</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+            <tr><td>logging.level.root</td><td>No</td><td class="yes">!!Yes!!</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+            <tr><td>API key / JWT secret</td><td>No</td><td>Yes (placeholder)</td><td class="yes">!!Yes!!</td><td>Yes</td><td>Yes</td></tr>
+            <tr><td>JWT expiration / timeouts / retries</td><td class="yes">!!Yes!!</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+            <tr><td>Swagger / H2 console</td><td>No</td><td class="yes">!!Yes!! (dev only)</td><td>No/Yes</td><td>No/Yes</td><td>No/Yes</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="setting">
+        <div class="name">spring.application.name</div>
+        <p class="explain">The logical name of the service, shown in Actuator's <code>/info</code> endpoint and used by service discovery (Eureka, Consul), distributed tracing (Zipkin, Jaeger) and centralized logging (ELK, Splunk) to label which service a log line or request belongs to. In a system with dozens of microservices, this is literally how you tell them apart on a dashboard. It identifies <i>what the service is</i>, not <i>how it's configured</i>, so it almost never changes between environments &mdash; it lives in the shared <code>application.yml</code>.</p>
+      </div>
+      <div class="setting">
+        <div class="name">server.port</div>
+        <p class="explain">The TCP port the embedded web server listens on. A sane default (e.g. <code>8080</code>) belongs in the base file so the app runs out of the box. In practice, though, container orchestrators (Kubernetes, ECS) or PaaS platforms often inject the real port via an environment variable at container start &mdash; which is exactly why this setting is overridable at every level, even though a default lives in the base file.</p>
+      </div>
+      <div class="setting">
+        <div class="name">spring.datasource.url</div>
+        <p class="explain">The JDBC connection string (host, port, database name). Every environment talks to a <i>different</i> database &mdash; you never want a test run accidentally hitting production data &mdash; so this lives in the profile file, making the environment boundary explicit and reviewable in source control. Pointing the wrong environment at the wrong database is one of the most common real-world causes of incidents.</p>
+      </div>
+      <div class="setting">
+        <div class="name">spring.datasource.username / password</div>
+        <p class="explain">Database credentials. They must never be committed to source control &mdash; a leaked credential in git history is a security incident, not just a bug. The profile file holds only a placeholder, like <code>${DB_PASSWORD}</code>; the actual value is injected as an environment variable at runtime, so it's never written to disk inside the repository.</p>
+      </div>
+      <div class="setting">
+        <div class="name">spring.jpa.hibernate.ddl-auto</div>
+        <p class="explain">Controls whether Hibernate is allowed to automatically modify the database schema to match your Java entities. In development, <code>update</code> lets it auto-adjust tables as entities change, for fast iteration. In production, this is set to <code>validate</code> &mdash; Hibernate checks the schema matches but refuses to alter it &mdash; because schema changes should go through reviewed migrations (Flyway, Liquibase). Using <code>create</code> or <code>update</code> in production is a well-known way to silently lose data.</p>
+      </div>
+      <div class="setting">
+        <div class="name">logging.level.root</div>
+        <p class="explain">The default log verbosity. <code>DEBUG</code> in development gives the detail needed while coding; in production it's dialed back to <code>WARN</code> or <code>INFO</code> because verbose logging is both a real cost (log ingestion bills for tools like CloudWatch or Datadog) and a potential information leak.</p>
+      </div>
+      <div class="setting">
+        <div class="name">External API URL / API Key / JWT Secret</div>
+        <p class="explain">Most third-party providers offer a sandbox endpoint and a production endpoint &mdash; dev/test point at the sandbox so a test run never triggers a real payment or sends a real email. The API key and JWT secret are pure secrets: an API key leak lets someone else run up your bill; a JWT secret leak lets anyone forge a valid login token for any user, which is arguably the single most sensitive value in the whole configuration. Both live only in environment variables, never as literal text in any file.</p>
+      </div>
+      <div class="setting">
+        <div class="name">JWT Expiration / Timeouts / Retry Count</div>
+        <p class="explain">These are business/resilience decisions, not environment differences &mdash; "sessions last 15 minutes" or "give up after 3 retries" is the same rule in dev, test, and prod. They live in the shared <code>application.yml</code>. Getting timeouts and retries right matters a lot in practice: too long and a slow downstream service makes your app hang and pile up threads; too many retries against a struggling service can turn a small outage into a bigger one (a "retry storm").</p>
+      </div>
+      <div class="setting">
+        <div class="name">Swagger/OpenAPI &amp; H2 Console</div>
+        <p class="explain">Both are developer tooling that should never reach production. Swagger UI exposes your whole API surface to anyone who finds the URL &mdash; a common, low-severity-but-real finding in security audits. The H2 console gives direct, often unauthenticated SQL access to the database from a browser &mdash; catastrophic if exposed publicly. Both are enabled only in the <code>dev</code> profile.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="env-file">
+    <div class="topic-head"><span class="pill">06</span><h2>What a <code>.env</code> file actually is</h2></div>
+    <div class="card">
+      <p class="explain">A <code>.env</code> file is <b>not</b> a built-in operating system feature and it does not exist automatically anywhere. It's a convention: a plain text file, usually sitting in a project's root folder, that someone (a developer or an ops engineer) creates by hand:</p>
+      <div class="codeblock">
+        <div class="file">.env (example)</div>
+        <pre><code>DB_USERNAME=admin
+DB_PASSWORD=SuperSecretPassword123
+API_KEY=abcd1234</code></pre>
+      </div>
+      <p class="explain">A tool reads this file when the process starts (a "dotenv" library, <code>docker-compose</code>, a shell script) and turns each line into an environment variable for that process. It's typically added to <code>.gitignore</code> so it never gets committed to source control &mdash; because it holds plaintext secrets.</p>
+      <div class="callout bad"><span class="tag">The real risk</span><span class="body">If an application runs on a server &mdash; say, hosted somewhere in Germany &mdash; and someone created a <code>.env</code> file there with a real password written in plain text, then <i>anyone with filesystem access to that server</i> can simply open the file and read the password: over SSH, through a misconfigured backup, or if it's accidentally copied into a Docker image or committed to git by mistake. This exact risk is what external secrets services (next section) are designed to eliminate &mdash; the plaintext value should never sit on a disk at all.</span></div>
+    </div>
+  </section>
+
+  <section id="secrets-service">
+    <div class="topic-head"><span class="pill">07</span><h2>External configuration / secrets services</h2></div>
+    <div class="card">
+      <p class="explain">Plain environment variables answer "where does a secret live once the app is running." They don't answer a more important question: <b>what populates that environment variable safely in the first place?</b> In a real production system, that job belongs to a dedicated secrets service, not a value typed by hand into a deployment file.</p>
+      <div class="grid3">
+        <div class="box accent">HashiCorp Vault<span class="cap">vendor-neutral, works anywhere</span></div>
+        <div class="box accent">AWS Secrets Manager<span class="cap">native AWS, via IAM roles</span></div>
+        <div class="box accent">Azure Key Vault<span class="cap">native Azure, via Managed Identity</span></div>
+        <div class="box accent">GCP Secret Manager<span class="cap">native Google Cloud</span></div>
+        <div class="box accent">Spring Cloud Config Server<span class="cap">self-hosted, Git-backed</span></div>
+        <div class="box accent">Kubernetes Secrets<span class="cap">cluster-native, base64 only</span></div>
+      </div>
+      <p class="explain"><b>Why this is a different thing from "just set an env var":</b></p>
+      <ul class="plain">
+        <li><b>Centralized rotation</b> &mdash; change a secret once in the vault and every consuming service picks it up, instead of redeploying every service that hardcodes the old value.</li>
+        <li><b>Audit trail</b> &mdash; who read which secret and when is logged. A plain environment variable gives you no such record at all.</li>
+        <li><b>Fine-grained access control</b> &mdash; each service's identity can be scoped to exactly the secrets it needs, instead of every process on a host being able to read the full environment.</li>
+        <li><b>Reduced exposure surface</b> &mdash; a plain env var is visible to anything that can inspect the process (<code>docker inspect</code>, <code>/proc/&lt;pid&gt;/environ</code>, an accidental CI log dump). A secrets service narrows who can ever see the plaintext value.</li>
+      </ul>
+      <div class="callout good"><span class="tag">Where it fits</span><span class="body">It isn't a sixth rung bolted onto the precedence ladder from section 3 &mdash; it's usually the <i>source</i> that feeds the "Environment Variables" rung, or its own early-bootstrap property source that Spring loads before <code>application.yml</code> is even fully resolved. Conceptually: secrets service &rarr; environment variable / bootstrap property &rarr; the rest of the precedence chain as already described.</span></div>
+    </div>
+  </section>
+
+  <section id="orchestration">
+    <div class="topic-head"><span class="pill">08</span><h2>Orchestration vs. secrets management &mdash; two different concerns</h2></div>
+    <div class="card">
+      <p class="explain">It's easy to assume "which secrets service to use" is decided by "which orchestrator (Kubernetes) you run." That's not quite right &mdash; they're two separate layers that happen to connect:</p>
+      <div class="grid2">
+        <div class="callout good"><span class="tag">Orchestration</span><span class="body">Decides <i>where and when</i> a container runs &mdash; Kubernetes deciding which node starts which pod, when to restart it, how to scale it. Nothing to do with where passwords come from.</span></div>
+        <div class="callout good"><span class="tag">Secrets management</span><span class="body">Decides <i>how the running application safely obtains</i> a password/API key/certificate. Independent of who started the container.</span></div>
+      </div>
+      <p class="explain">They connect in practice &mdash; e.g. a Kubernetes pod can have a sidecar or CSI driver that pulls secrets from Vault and mounts them as files or env vars right before the app starts &mdash; but choosing a secrets service is really about <b>which cloud ecosystem you're already in</b>, not about whether you use Kubernetes:</p>
+      <div class="table-scroll">
+        <table class="dt">
+          <thead><tr><th>Situation</th><th>Typical choice</th><th>Why</th></tr></thead>
+          <tbody>
+            <tr><td style="text-align:left">Running in Azure (AKS or plain VMs)</td><td>Azure Key Vault</td><td style="text-align:left">Managed Identity &mdash; the app authenticates with no stored credential at all</td></tr>
+            <tr><td style="text-align:left">Running in AWS</td><td>AWS Secrets Manager</td><td style="text-align:left">Same idea, via IAM roles</td></tr>
+            <tr><td style="text-align:left">Running in GCP</td><td>GCP Secret Manager</td><td style="text-align:left">Same idea, via a GCP service account</td></tr>
+            <tr><td style="text-align:left">Multi-cloud, on-prem, or avoiding vendor lock-in</td><td>HashiCorp Vault</td><td style="text-align:left">Runs anywhere; integrates with K8s, AWS, Azure and GCP at once</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="explain muted">Plain Kubernetes Secrets (the built-in object type) are the most basic layer &mdash; only base64-encoded, not really encrypted by default &mdash; and in practice are often combined with Vault or a cloud key vault rather than used alone.</p>
+    </div>
+  </section>
+
+  <section id="keyvault">
+    <div class="topic-head"><span class="pill">09</span><h2>Worked example &mdash; wiring Azure Key Vault into this project</h2></div>
+    <div class="card">
+      <p class="explain">This is what it would take to put Azure Key Vault in front of <code>application-prod.yml</code>, replacing "someone sets <code>DB_PASSWORD</code> as a plain OS environment variable" with "the app pulls it from Key Vault at startup, using its own identity, with no credential stored anywhere."</p>
+
+      <h3>The flow</h3>
+      <div class="diagram column">
+        <div class="stack">
+          <div class="layer">1. App starts, requests a token &mdash; no secret in code or config</div>
+          <div class="layer hi">2. Azure AD issues a short-lived access token to the app's Managed Identity</div>
+          <div class="layer">3. App presents that token to Azure Key Vault</div>
+          <div class="layer">4. Key Vault returns the secret values (DB-USERNAME, DB-PASSWORD, ...)</div>
+          <div class="layer">5. Spring's Environment resolves ${DB_USERNAME} / ${DB_PASSWORD} placeholders from those values</div>
+          <div class="layer hi">6. The DataSource bean is created with the real, fully-resolved credentials</div>
+        </div>
+      </div>
+      <p class="explain muted">No password, connection string, or client secret is stored anywhere &mdash; not in the YAML, not in an environment variable, not baked into the Docker image. Trust comes entirely from Azure vouching for the compute resource's identity.</p>
+
+      <h3>1. Add the dependency</h3>
+      <div class="codeblock">
+        <div class="file">pom.xml</div>
+        <pre><code>&lt;dependencyManagement&gt;
+  &lt;dependencies&gt;
+    &lt;dependency&gt;
+      &lt;groupId&gt;com.azure.spring&lt;/groupId&gt;
+      &lt;artifactId&gt;spring-cloud-azure-dependencies&lt;/artifactId&gt;
+      <span class="cm">&lt;!-- pick the release compatible with spring-boot-starter-parent 4.1.0 --&gt;</span>
+      &lt;version&gt;${spring-cloud-azure.version}&lt;/version&gt;
+      &lt;type&gt;pom&lt;/type&gt;
+      &lt;scope&gt;import&lt;/scope&gt;
+    &lt;/dependency&gt;
+  &lt;/dependencies&gt;
+&lt;/dependencyManagement&gt;
+
+&lt;dependencies&gt;
+  &lt;dependency&gt;
+    &lt;groupId&gt;com.azure.spring&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-cloud-azure-starter-keyvault-secrets&lt;/artifactId&gt;
+  &lt;/dependency&gt;
+&lt;/dependencies&gt;</code></pre>
+      </div>
+
+      <h3>2. Point the prod profile at the vault</h3>
+      <div class="codeblock">
+        <div class="file">application-prod.yml</div>
+        <pre><code>spring:
+  config:
+    import: <span class="ph">"az-keyvault://my-project-kv.vault.azure.net/"</span>
+  datasource:
+    username: <span class="ph">${DB_USERNAME}</span>   <span class="cm">// unchanged -- resolves from the vault now</span>
+    password: <span class="ph">${DB_PASSWORD}</span></code></pre>
+      </div>
+      <p class="explain">Nothing else in <code>application-prod.yml</code> changes. Key Vault secret names can't contain underscores, so the secrets are stored as <code>DB-USERNAME</code> / <code>DB-PASSWORD</code>; Spring's relaxed-binding rules map the dash-separated vault names onto the existing underscore-style placeholders automatically.</p>
+
+      <h3>3. Grant access &mdash; infrastructure, not code</h3>
+      <div class="codeblock">
+        <div class="file">one-time setup, run once against Azure, not part of the app</div>
+        <pre><code>az keyvault set-policy \
+  --name my-project-kv \
+  --object-id &lt;managed-identity-object-id&gt; \
+  --secret-permissions get list</code></pre>
+      </div>
+      <div class="callout good"><span class="tag">Note</span><span class="body">That command (or assigning the "Key Vault Secrets User" role on an RBAC-mode vault) is the entire credential: a trust relationship between the compute resource and the vault, defined at the Azure level. The application itself carries nothing.</span></div>
+
+      <h3>4. Leave the dev profile alone</h3>
+      <p class="explain">Don't wire Key Vault into <code>application-dev.yml</code>. Local development keeps using a plain OS environment variable or a <code>.env</code> file &mdash; Key Vault earns its cost in shared/production environments where rotation, audit, and access control actually matter. For a project this size, adding Key Vault to local dev too would be unnecessary complexity.</p>
+
+      <h3>5. Verify nothing leaks</h3>
+      <p class="explain">If Actuator's <code>/actuator/env</code> endpoint is exposed, <code>DB_PASSWORD</code> should still show up sanitized (<code>******</code>) &mdash; exactly like it does today with a plain environment variable. Spring's built-in <code>Sanitizer</code> matches on key-name patterns (<code>password</code>, <code>secret</code>, <code>key</code>, <code>token</code>...) no matter which property source the value came from, so this needs verification, not extra configuration.</p>
+    </div>
+  </section>
+
+  <section id="lifecycle">
+    <div class="topic-head"><span class="pill">10</span><h2>Putting it all together &mdash; from a user's click to a Pod running in Germany</h2></div>
+    <div class="card">
+      <p class="explain">Sections 1&ndash;9 explained what happens <i>inside</i> one already-running Spring Boot process. This chapter zooms out: what happens physically, across real infrastructure, before that process even exists &mdash; and stays running under real traffic.</p>
+
+      <h3>The journey, stage by stage</h3>
+      <span class="diagram-label">Diagram &mdash; request path + where config gets injected</span>
+      <div class="mermaid-wrap">
+<pre class="mermaid">
+flowchart TD
+    User["User's Browser / Mobile App"] -->|"1. HTTPS request<br/>api.example.com"| DNS["DNS + CDN /<br/>Load Balancer"]
+    DNS -->|"2. routed to nearest region"| Ingress
+
+    subgraph DC["Data center region &mdash; e.g. Azure West Europe / AWS eu-central-1 (near Frankfurt, Germany)"]
+        Ingress["3. Ingress Controller<br/>(routing rules)"] --> Service["4. Kubernetes Service<br/>(stable virtual IP,<br/>load-balances)"]
+        Service --> Pod1["Pod 1"]
+        Service --> Pod2["Pod 2"]
+        Service --> Pod3["Pod 3<br/>(added by autoscaling)"]
+
+        ConfigMap["ConfigMap<br/>non-secret config"] -.->|"env vars"| Pod1
+        Secret["Secret / Vault /<br/>Key Vault"] -.->|"env vars"| Pod1
+
+        HPA["Horizontal Pod<br/>Autoscaler"] -.->|"watches CPU/RAM,<br/>adds/removes Pods"| Service
+    end
+
+    Pod1 -->|"5. reads/writes"| DB[("Database")]
+</pre>
+      </div>
+
+      <div class="callout good"><span class="tag">Key idea</span><span class="body">"A server in Germany" is not one physical machine running your code. It's a cluster of many machines (nodes), each able to run several Pods, with Kubernetes deciding which Pod handles which request and constantly creating or destroying Pods as demand changes.</span></div>
+
+      <h3>What you can configure at each layer</h3>
+      <div class="table-scroll">
+        <table class="dt">
+          <thead><tr><th>Layer</th><th>What you configure there</th><th>Real example</th></tr></thead>
+          <tbody>
+            <tr><td style="text-align:left">DNS / CDN</td><td style="text-align:left">domain &rarr; IP routing, TLS certificate</td><td style="text-align:left"><code>api.example.com</code> &rarr; load balancer IP</td></tr>
+            <tr><td style="text-align:left">Ingress / Load Balancer</td><td style="text-align:left">hostname/path routing rules, SSL termination</td><td style="text-align:left"><code>/api/products</code> &rarr; <code>payment-service</code></td></tr>
+            <tr><td style="text-align:left">K8s Deployment</td><td style="text-align:left">replica count, image/tag, CPU/memory requests &amp; limits, which ConfigMap/Secret to load</td><td style="text-align:left"><code>replicas: 3</code>, <code>image: app:1.4.2</code></td></tr>
+            <tr><td style="text-align:left">ConfigMap</td><td style="text-align:left">non-secret application config</td><td style="text-align:left"><code>LOGGING_LEVEL_ROOT</code>, <code>PAYMENT_API_URL</code></td></tr>
+            <tr><td style="text-align:left">Secret / Vault / Key Vault</td><td style="text-align:left">sensitive application config</td><td style="text-align:left"><code>DB_PASSWORD</code>, <code>JWT_SECRET</code></td></tr>
+            <tr><td style="text-align:left">Horizontal Pod Autoscaler</td><td style="text-align:left">min/max replica count, scaling trigger</td><td style="text-align:left"><code>min 2, max 10, target 70% CPU</code></td></tr>
+            <tr><td style="text-align:left">Readiness / Liveness probes</td><td style="text-align:left">how K8s decides a Pod is healthy enough for traffic</td><td style="text-align:left"><code>GET /actuator/health</code></td></tr>
+            <tr><td style="text-align:left">Inside the Pod (Spring Boot)</td><td style="text-align:left"><code>application.yml</code>, profile, env var, JVM prop, CLI arg</td><td style="text-align:left">everything from sections 1&ndash;9 above</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Starting one Pod &mdash; where this whole page's config actually applies</h3>
+      <span class="diagram-label">Diagram &mdash; one Pod's boot sequence, in order</span>
+      <div class="mermaid-wrap">
+<pre class="mermaid">
+sequenceDiagram
+    participant K8s as Kubernetes
+    participant Pod as New Pod (container)
+    participant Cfg as ConfigMap / Secret
+    participant App as Spring Boot (JVM)
+    participant Svc as K8s Service
+
+    K8s->>Pod: pull image, create container
+    K8s->>Pod: inject ConfigMap + Secret as env vars
+    Pod->>App: start the JVM
+    App->>App: build Environment<br/>(application.yml + profile + env vars + JVM/CLI args)
+    App->>App: create beans, connect DataSource
+    App-->>K8s: GET /actuator/health &rarr; 200 OK
+    K8s->>Svc: add Pod to the traffic pool
+    Svc-->>App: real user traffic starts arriving
+</pre>
+      </div>
+      <p class="explain muted">Everything covered earlier on this page &mdash; the 5 sources, precedence, profiles, per-setting rules, Key Vault &mdash; happens entirely inside this one sequence, once per Pod.</p>
+
+      <h3>Scaling &mdash; why "start a Pod" happens constantly, not just once</h3>
+      <span class="diagram-label">Diagram &mdash; autoscaling reacting to load</span>
+      <div class="mermaid-wrap">
+<pre class="mermaid">
+flowchart LR
+    A["Low traffic<br/>2 Pods running"] -->|"HPA sees<br/>CPU &gt; 70%"| B["Scale up<br/>6 Pods running"]
+    B -->|"each new Pod repeats<br/>the full boot sequence above"| C["Traffic drops"]
+    C -->|"HPA scales back down"| D["2 Pods running"]
+</pre>
+      </div>
+      <p class="explain">The Horizontal Pod Autoscaler (HPA) continuously watches metrics like CPU usage. When it crosses a threshold, Kubernetes creates more Pods &mdash; each one runs through the <i>entire</i> startup sequence above, completely independently, before it's allowed to take traffic. When load drops, the HPA scales back down: Kubernetes stops routing new traffic to a chosen Pod, waits for in-flight requests to finish, then terminates it.</p>
+      <div class="callout warn"><span class="tag">Why this matters</span><span class="body">Because Pods are created and destroyed constantly by autoscaling, no Pod can rely on remembering anything only in its own memory &mdash; the next request from the very same user might land on a completely different, brand-new Pod a second later. This is exactly why stateless application design matters in practice, not just in theory.</span></div>
+
+      <h3>Realistic manifests for this project</h3>
+      <div class="codeblock">
+        <div class="file">deployment.yaml</div>
+        <pre><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: springbootconfigexample
+spec:
+  replicas: <span class="ph">3</span>
+  template:
+    spec:
+      containers:
+        - name: app
+          image: <span class="ph">myregistry.azurecr.io/springbootconfigexample:1.4.2</span>
+          envFrom:
+            - configMapRef: { name: springbootconfigexample-config }
+            - secretRef: { name: springbootconfigexample-secrets }
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: <span class="ph">"prod"</span>
+          resources:
+            requests: { cpu: <span class="ph">"250m"</span>, memory: <span class="ph">"512Mi"</span> }
+            limits:   { cpu: <span class="ph">"1"</span>,    memory: <span class="ph">"1Gi"</span> }
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8080 }
+            initialDelaySeconds: 15
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            initialDelaySeconds: 30</code></pre>
+      </div>
+      <div class="codeblock">
+        <div class="file">configmap.yaml &mdash; non-secret config</div>
+        <pre><code>apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: springbootconfigexample-config
+data:
+  LOGGING_LEVEL_ROOT: <span class="ph">"WARN"</span>
+  PAYMENT_API_URL: <span class="ph">"https://api.real-payment-provider.com"</span></code></pre>
+      </div>
+      <div class="codeblock">
+        <div class="file">hpa.yaml &mdash; autoscaling rule</div>
+        <pre><code>apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: springbootconfigexample-hpa
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: springbootconfigexample }
+  minReplicas: <span class="ph">2</span>
+  maxReplicas: <span class="ph">10</span>
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: <span class="ph">70</span> } }</code></pre>
+      </div>
+      <p class="explain muted">Note <code>secretRef</code> above points at a Kubernetes Secret &mdash; in a real production setup (section 9), that Secret object itself is typically populated by Vault or Azure Key Vault, not typed in by hand, for exactly the rotation/audit/access-control reasons already covered.</p>
+    </div>
+  </section>
+
+  <footer class="page">Built for <code>SpringBootConfigExample</code>. Condensed version: <a href="recap.html">recap.html</a>.</footer>
+</main>
+</body>
+</html>

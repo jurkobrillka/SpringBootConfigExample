@@ -1,0 +1,482 @@
+<title>Spring Boot Configuration — Exam Cram Sheet</title>
+<style>
+  :root {
+    --bg: #F6F7F9;
+    --surface: #FFFFFF;
+    --surface-2: #EEF0F4;
+    --ink: #1A2029;
+    --muted: #667085;
+    --faint: #98A2B3;
+    --accent: #4C5FD5;
+    --accent-bg: #EAECFB;
+    --good: #1F9254;
+    --good-bg: #E7F6ED;
+    --warn: #9A5B0A;
+    --warn-bg: #FBF0DD;
+    --border: #E2E5EA;
+    --radius: 12px;
+    --mono: ui-monospace, "JetBrains Mono", "Fira Code", "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #10141B; --surface: #171C24; --surface-2: #1D232D;
+      --ink: #E7EAF0; --muted: #8B93A3; --faint: #5B6472;
+      --accent: #93A2FF; --accent-bg: #232A45;
+      --good: #4ADE80; --good-bg: #163524;
+      --warn: #F5C463; --warn-bg: #3A2C10;
+      --border: #262D38;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #10141B; --surface: #171C24; --surface-2: #1D232D;
+    --ink: #E7EAF0; --muted: #8B93A3; --faint: #5B6472;
+    --accent: #93A2FF; --accent-bg: #232A45;
+    --good: #4ADE80; --good-bg: #163524;
+    --warn: #F5C463; --warn-bg: #3A2C10;
+    --border: #262D38;
+  }
+  :root[data-theme="light"] {
+    --bg: #F6F7F9; --surface: #FFFFFF; --surface-2: #EEF0F4;
+    --ink: #1A2029; --muted: #667085; --faint: #98A2B3;
+    --accent: #4C5FD5; --accent-bg: #EAECFB;
+    --good: #1F9254; --good-bg: #E7F6ED;
+    --warn: #9A5B0A; --warn-bg: #FBF0DD;
+    --border: #E2E5EA;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  code { font-family: var(--mono); background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-size: 0.92em; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  main { max-width: 980px; margin: 0 auto; padding: 48px 24px 100px; display: flex; flex-direction: column; gap: 44px; }
+
+  header { display: flex; flex-direction: column; gap: 12px; }
+  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  h1 { margin: 0; font-size: clamp(26px, 3.6vw, 36px); font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; }
+  .lede { margin: 0; max-width: 68ch; color: var(--muted); font-size: 15.5px; }
+
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; }
+  nav.toc a {
+    font-family: var(--mono); font-size: 12px; font-weight: 600; text-decoration: none;
+    color: var(--accent); background: var(--accent-bg); padding: 6px 10px; border-radius: 999px;
+  }
+
+  section { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 20px; }
+  .topic-head { display: flex; align-items: center; gap: 12px; }
+  .pill { font-family: var(--mono); font-size: 12px; font-weight: 800; color: var(--accent); background: var(--accent-bg); padding: 4px 10px; border-radius: 999px; letter-spacing: .03em; }
+  h2 { margin: 0; font-size: 19px; font-weight: 700; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+  .explain { font-size: 14.5px; color: var(--ink); }
+  .explain b { color: var(--ink); }
+  .explain.muted { color: var(--muted); }
+
+  .callout { display: flex; gap: 10px; padding: 12px 14px; border-radius: 8px; font-size: 13.5px; align-items: flex-start; }
+  .callout.warn { background: var(--warn-bg); color: var(--warn); }
+  .callout.good { background: var(--good-bg); color: var(--good); }
+  .callout .tag { font-family: var(--mono); font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; padding-top: 1px; }
+  .callout span.body { color: var(--ink); opacity: .92; }
+
+  /* diagram primitives */
+  .diagram { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 18px; background: var(--surface-2); border-radius: 10px; }
+  .diagram.column { flex-direction: column; align-items: stretch; }
+  .box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 14px; font-size: 13px; font-family: var(--mono); text-align: center; flex: 1 1 140px;
+  }
+  .box.accent { border-color: var(--accent); color: var(--accent); }
+  .box.good { border-color: var(--good); color: var(--good); }
+  .box.warn { border-color: var(--warn); color: var(--warn); }
+  .box .cap { display: block; font-family: var(--sans); font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .arrow { color: var(--faint); font-size: 18px; flex: 0 0 auto; }
+  .stack { display: flex; flex-direction: column; gap: 0; }
+  .layer { border: 1px solid var(--border); background: var(--surface); padding: 10px 14px; font-size: 12.5px; font-family: var(--mono); position: relative; }
+  .layer:first-child { border-radius: 8px 8px 0 0; }
+  .layer:last-child { border-radius: 0 0 8px 8px; }
+  .layer.hi { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .layer .cap { font-family: var(--sans); color: var(--muted); font-weight: 400; }
+
+  .ladder { display: flex; flex-wrap: wrap; gap: 0; }
+  .rung { flex: 1 1 140px; padding: 0 14px; position: relative; }
+  .rung:not(:last-child)::after { content: "→"; position: absolute; right: -3px; top: 4px; color: var(--faint); }
+  .rung .n { font-family: var(--mono); font-size: 11px; color: var(--accent); font-weight: 800; }
+  .rung .name { font-family: var(--mono); font-size: 12.5px; font-weight: 700; display: block; margin: 2px 0; }
+  .rung .d { font-size: 11.5px; color: var(--muted); }
+  .rung.win .name { color: var(--good); }
+
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+
+  .flash { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .flash .f { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .flash .q { font-size: 12.5px; font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+  .flash .a { font-size: 13px; color: var(--ink); }
+
+  .codeblock { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .codeblock .file { font-family: var(--mono); font-size: 11px; color: var(--muted); background: var(--surface); padding: 6px 12px; border-bottom: 1px solid var(--border); }
+  .codeblock pre { margin: 0; padding: 14px 16px; overflow-x: auto; }
+  .codeblock code { background: none; padding: 0; font-size: 12.5px; line-height: 1.65; color: var(--ink); white-space: pre; }
+  .codeblock .ann { color: var(--accent); font-weight: 600; }
+  .codeblock .ph { color: var(--good); }
+  .codeblock .cm { color: var(--faint); font-style: italic; }
+
+  .decision-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .decision-table th, .decision-table td { border: 1px solid var(--border); padding: 8px 10px; text-align: center; }
+  .decision-table th { background: var(--surface-2); font-family: var(--mono); font-weight: 700; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .03em; }
+  .decision-table td:first-child { text-align: left; font-family: var(--mono); font-weight: 700; }
+  .decision-table .yes { color: var(--good); font-weight: 700; }
+  .decision-table .no { color: var(--warn); font-weight: 700; }
+
+  footer { font-size: 12.5px; color: var(--faint); border-top: 1px solid var(--border); padding-top: 20px; }
+
+  @media (max-width: 640px) {
+    .rung:not(:last-child)::after { content: "↓"; right: 50%; top: auto; bottom: -14px; }
+    .ladder { flex-direction: column; }
+    .rung { padding: 0 0 22px 0; }
+  }
+</style>
+
+<main>
+  <header>
+    <span class="eyebrow">Cram sheet · built from this project</span>
+    <h1>Spring Boot Configuration — everything you covered, in one page</h1>
+    <p class="lede">
+      Every topic below maps to real, working code in <code>SpringBootConfigExample</code> —
+      not theory. Diagrams first, text second, since that's how you learn best.
+    </p>
+    <nav class="toc">
+      <a href="#p1">P1 Properties</a><a href="#p2">P2 Type-safe config</a><a href="#p3">P3 Precedence</a>
+      <a href="#p4">P4 Profiles</a><a href="#p5">P5 Stateless</a><a href="#p6">P6 Auto-config</a>
+      <a href="#cache">Caching</a><a href="#mapstruct">MapStruct</a><a href="#openapi">OpenAPI</a>
+      <a href="#boot4">Boot 4</a><a href="#flash">Quick recall</a>
+    </nav>
+  </header>
+
+  <section id="p1">
+    <div class="topic-head"><span class="pill">PHASE 1</span><h2>Property injection — the basics</h2></div>
+    <div class="card">
+      <p class="explain"><b>The idea:</b> config lives outside your Java code, in <code>application.properties</code> (flat, dotted keys) or <code>application.yml</code> (nested, same data). You pull a value into a field with <code>@Value("${key:default}")</code>.</p>
+      <div class="diagram">
+        <div class="box">application.yml<span class="cap">app.payment.timeout-ms: 3000</span></div>
+        <span class="arrow">→</span>
+        <div class="box accent">@Value("${app.payment.timeout-ms}")<span class="cap">field / constructor / setter</span></div>
+        <span class="arrow">→</span>
+        <div class="box good">int timeoutMs = 3000<span class="cap">plain Java field</span></div>
+      </div>
+      <div class="callout good"><span class="tag">Rule</span><span class="body"><code>${key:default}</code> — if the key is missing, use the part after the colon instead of crashing.</span></div>
+      <div class="codeblock">
+        <div class="file">config/ValueInjectionDemo.java</div>
+        <pre><code><span class="ann">@Value</span>(<span class="ph">"${greeting.message:Hello, default value!}"</span>)
+private String greetingMessage;   <span class="cm">// falls back to the default text, key is unset</span>
+
+<span class="ann">@Value</span>(<span class="ph">"${server.port}"</span>)
+private int serverPort;           <span class="cm">// no default -- would fail loudly if missing</span>
+
+public ValueInjectionDemo(<span class="ann">@Value</span>(<span class="ph">"${spring.application.name}"</span>) String name) {
+    this.constructorInjectedAppName = name;   <span class="cm">// constructor injection</span>
+}</code></pre>
+      </div>
+      <p class="explain muted">Fine for one-off values. Once you have more than 2-3 related keys, move to Phase 2.</p>
+    </div>
+  </section>
+
+  <section id="p2">
+    <div class="topic-head"><span class="pill">PHASE 2</span><h2>@ConfigurationProperties — type-safe config</h2></div>
+    <div class="card">
+      <p class="explain"><b>The idea:</b> bind a whole tree of YAML keys into one validated, immutable Java object instead of scattering <code>@Value</code> everywhere. A Java <code>record</code> gives you this almost for free.</p>
+      <div class="diagram">
+        <div class="box">app.payment.*<span class="cap">YAML tree</span></div>
+        <span class="arrow">→</span>
+        <div class="box accent">record Payment(apiUrl, timeoutMs)<span class="cap">constructor binding</span></div>
+        <span class="arrow">→</span>
+        <div class="box good">@NotBlank / @Positive<span class="cap">checked at startup</span></div>
+      </div>
+      <div class="callout warn">
+        <span class="tag">Gotcha we hit live</span>
+        <span class="body">A <code>@ConfigurationProperties record</code> is <b>not</b> a bean by itself. You must register it with <code>@EnableConfigurationProperties(AppProperties.class)</code> on the main class. Tempting fix — adding <code>@Component</code> instead — actually <b>breaks</b> it: Spring then tries to <i>autowire</i> the constructor args (looking for a <code>Payment</code> bean in the context) instead of <i>binding</i> them from YAML, and startup fails with "No beans of 'Payment' type found." We reproduced this exact error.</span>
+      </div>
+      <div class="callout good"><span class="tag">Why fail fast matters</span><span class="body">Bad/missing config throws a clear error at <b>startup</b> instead of a confusing NullPointerException three requests into production traffic.</span></div>
+      <div class="codeblock">
+        <div class="file">config/AppProperties.java</div>
+        <pre><code><span class="ann">@Validated</span>
+<span class="ann">@ConfigurationProperties</span>(prefix = <span class="ph">"app"</span>)
+public record AppProperties(
+        <span class="ann">@NotNull</span> <span class="ann">@Valid</span> Payment payment,
+        <span class="ann">@NotNull</span> <span class="ann">@Valid</span> Mail mail) {
+
+    public record Payment(
+            <span class="ann">@NotBlank</span>(message = <span class="ph">"app.payment.api-url must be set"</span>) String apiUrl,
+            <span class="ann">@Positive</span>(message = <span class="ph">"...must be a positive number"</span>) int timeoutMs) {}
+}</code></pre>
+      </div>
+      <div class="codeblock">
+        <div class="file">SpringBootConfigExampleApplication.java</div>
+        <pre><code><span class="ann">@SpringBootApplication</span>
+<span class="ann">@EnableConfigurationProperties</span>(AppProperties.class)   <span class="cm">// this is the registration -- required</span>
+public class SpringBootConfigExampleApplication { ... }</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="p3">
+    <div class="topic-head"><span class="pill">PHASE 3</span><h2>Precedence — who wins when the same key is set twice</h2></div>
+    <div class="card">
+      <p class="explain"><b>The idea:</b> the same property can be set in six different places. Lower ones are defaults; higher ones are overrides. Left → right, right always wins.</p>
+      <div class="diagram column">
+        <div class="ladder">
+          <div class="rung"><span class="n">1</span><span class="name">application.yml</span><span class="d">packaged default</span></div>
+          <div class="rung"><span class="n">2</span><span class="name">application-{profile}.yml</span><span class="d">packaged, per-profile</span></div>
+          <div class="rung"><span class="n">3</span><span class="name">Env variables</span><span class="d">what Docker/K8s set</span></div>
+          <div class="rung"><span class="n">4</span><span class="name">JVM -D flags</span><span class="d">CI / pipelines</span></div>
+          <div class="rung win"><span class="n">5</span><span class="name">CLI --args</span><span class="d">always wins</span></div>
+        </div>
+      </div>
+      <div class="callout warn">
+        <span class="tag">Gotcha we hit live</span>
+        <span class="body">Commenting out a key in <code>application-prod.yml</code> does <b>not</b> make it "missing" — it just falls through to whatever <code>application.yml</code> (the base file) already defines, because profile files <i>overlay</i>, they don't <i>replace</i>. We proved this: deleting <code>api-url</code> from prod still booted fine because the base file's sandbox URL silently took over.</span>
+      </div>
+      <div class="codeblock">
+        <div class="file">watch the same key win, one override at a time</div>
+        <pre><code>mvnw.cmd spring-boot:run                                  <span class="cm"># port 8080, from application.yml</span>
+SET SERVER_PORT=8081 &amp; mvnw.cmd spring-boot:run           <span class="cm"># 8081 -- env var beats application.yml</span>
+mvnw.cmd spring-boot:run -Dspring-boot.run.jvmArguments=-Dserver.port=8082   <span class="cm"># 8082</span>
+mvnw.cmd spring-boot:run -Dspring-boot.run.arguments=--server.port=8083     <span class="cm"># 8083 -- wins</span></code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="p4">
+    <div class="topic-head"><span class="pill">PHASE 4</span><h2>Profiles — what belongs, what doesn't</h2></div>
+    <div class="card">
+      <div class="grid2">
+        <div class="diagram column">
+          <div class="stack">
+            <div class="layer hi">application.yml <span class="cap">— shared base</span></div>
+            <div class="layer">application-dev.yml <span class="cap">— H2, DEBUG logs, sandbox URL</span></div>
+            <div class="layer">application-stage.yml <span class="cap">— Postgres, sandbox URL</span></div>
+            <div class="layer">application-prod.yml <span class="cap">— Postgres, real URL via env var</span></div>
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div class="callout good"><span class="tag">Belongs</span><span class="body">Infra only: DB connection, external URLs, log level.</span></div>
+          <div class="callout warn"><span class="tag">Never</span><span class="body">Business logic branching on profile name, or a hardcoded secret. Use <code>${ENV_VAR}</code>, never a literal password.</span></div>
+        </div>
+      </div>
+      <p class="explain muted">Rule of thumb: the JAR file must be byte-for-byte identical across dev/stage/prod. Only the <i>external</i> config changes.</p>
+      <div class="codeblock">
+        <div class="file">application-prod.yml</div>
+        <pre><code>spring:
+  datasource:
+    username: <span class="ph">${DB_USERNAME}</span>   <span class="cm">// no literal value, no default -- must come from env</span>
+    password: <span class="ph">${DB_PASSWORD}</span>
+app:
+  payment:
+    api-url: <span class="ph">${PAYMENT_API_URL}</span></code></pre>
+      </div>
+      <div class="codeblock">
+        <div class="file">profile/ProfileAntiPatternDemo.java</div>
+        <pre><code><span class="cm">// RIGHT: code never checks which profile is active</span>
+public String correctUsage() {
+    return <span class="ph">"Calling payment gateway at: "</span> + appProperties.payment().apiUrl();
+}
+<span class="cm">// WRONG (kept only as a commented-out example in the real file):</span>
+<span class="cm">// if (environment.acceptsProfiles(Profiles.of("dev"))) { skipValidation(); }</span></code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="p5">
+    <div class="topic-head"><span class="pill">PHASE 5</span><h2>Stateless architecture</h2></div>
+    <div class="card">
+      <p class="explain"><b>The idea:</b> Spring beans (<code>@Service</code>, <code>@Component</code>) are <b>singletons</b> — one shared instance serves every user, concurrently. Any mutable instance field is secretly <i>global</i> state.</p>
+      <div class="diagram">
+        <div class="box warn">User A request</div>
+        <div class="box warn">User B request</div>
+        <div class="box warn">User C request</div>
+      </div>
+      <div class="diagram">
+        <span class="arrow">↘ ↓ ↙</span>
+      </div>
+      <div class="diagram">
+        <div class="box accent" style="flex:1 1 100%;">ONE singleton bean instance<span class="cap">a mutable field here is shared by A, B and C at once</span></div>
+      </div>
+      <div class="callout good"><span class="tag">Why it matters</span><span class="body">Only truly stateless beans let you run 10 copies of the same JAR behind a load balancer — any instance can answer any request.</span></div>
+      <div class="codeblock">
+        <div class="file">profile/StatelessVsStatefulDemo.java</div>
+        <pre><code><span class="cm">// ANTI-PATTERN (commented out in the real file, never do this):</span>
+<span class="cm">// private String lastRequestedUserName;           // shared by EVERY request</span>
+<span class="cm">// public void rememberUser(String u){ this.lastRequestedUserName = u; }</span>
+
+<span class="cm">// SAFE: read-only, set once at class-load, never mutated per-request</span>
+private static final Map&lt;String, String&gt; STATUS_DESCRIPTIONS =
+        Map.of(<span class="ph">"PENDING"</span>, <span class="ph">"Awaiting confirmation"</span>, <span class="ph">"PAID"</span>, <span class="ph">"Payment received"</span>);</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="p6">
+    <div class="topic-head"><span class="pill">PHASE 6</span><h2>Auto-configuration & conditional beans — explained slowly</h2></div>
+    <div class="card">
+      <p class="explain"><b>The problem it solves:</b> without auto-configuration, you would have to hand-write a <code>@Bean</code> method for every single piece of infrastructure your app needs — a <code>DataSource</code>, a JSON mapper, a web server dispatcher, a cache manager — even though 90% of the time the "obvious" default is exactly what you want. Auto-configuration means Spring Boot <b>already wrote</b> those <code>@Bean</code> methods for you, bundled inside the framework's own jars — it just has to decide, at your startup, whether each one should actually switch on.</p>
+
+      <p class="explain"><b>How the decision actually happens, step by step:</b> Spring Boot ships with hundreds of pre-written <code>@Configuration</code> classes, one per feature (a <code>DataSourceAutoConfiguration</code>, a <code>CacheAutoConfiguration</code>, and so on). At startup, Spring goes through <b>every single one</b> of them and checks its <code>@Conditional...</code> annotations. Only if <b>every</b> condition on that class says "yes" does Spring actually run it and create its beans. If even one condition says "no," the whole class is silently skipped — no error, no log spam, it simply behaves as if that class never existed.</p>
+
+      <div class="diagram column">
+        <div class="stack">
+          <div class="layer">Spring Boot has ~hundreds of these pre-written classes on its own classpath</div>
+          <div class="layer hi">For each one: do ALL its @Conditional checks pass? <span class="cap">@ConditionalOnClass · @ConditionalOnProperty · @ConditionalOnMissingBean</span></div>
+          <div class="layer">YES → the class runs, its @Bean methods execute, the bean joins the context</div>
+          <div class="layer">NO → skipped entirely, as if it was never written</div>
+        </div>
+      </div>
+
+      <p class="explain">The two conditions you'll meet constantly:</p>
+      <div class="grid2">
+        <div class="callout good"><span class="tag">@ConditionalOnClass</span><span class="body">"Is this Java class present on the classpath?" — really asking: did you add the right dependency in <code>pom.xml</code>?</span></div>
+        <div class="callout good"><span class="tag">@ConditionalOnProperty</span><span class="body">"Does the environment have this exact property set to this exact value?" — reads <code>application.yml</code>, profile files, env vars, everything, same as always.</span></div>
+      </div>
+
+      <p class="explain"><b>Let's trace our own two example beans</b> in <code>config/CustomAutoConfiguration.java</code>, in both profiles we actually have:</p>
+
+      <div class="codeblock">
+        <div class="file">config/CustomAutoConfiguration.java</div>
+        <pre><code><span class="ann">@Bean</span>
+<span class="ann">@ConditionalOnProperty</span>(prefix = <span class="ph">"app.mail"</span>, name = <span class="ph">"enabled"</span>, havingValue = <span class="ph">"true"</span>)
+public MailNotifier mailNotifier() { return new MailNotifier(); }
+
+<span class="ann">@Bean</span>
+<span class="ann">@ConditionalOnClass</span>(name = <span class="ph">"org.h2.Driver"</span>)
+public String h2AvailabilityMarker() { return <span class="ph">"H2 detected"</span>; }</code></pre>
+      </div>
+
+      <div class="table-scroll" style="overflow-x:auto;">
+        <table class="decision-table">
+          <thead><tr><th>Profile</th><th>app.mail.enabled</th><th>org.h2.Driver on classpath?</th><th>mailNotifier bean exists?</th><th>h2AvailabilityMarker bean exists?</th></tr></thead>
+          <tbody>
+            <tr><td>dev</td><td>false</td><td class="yes">yes (pom.xml)</td><td class="no">NO</td><td class="yes">YES</td></tr>
+            <tr><td>prod</td><td>true</td><td class="yes">yes (pom.xml)</td><td class="yes">YES</td><td class="yes">YES</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="explain muted">Same compiled JAR, same code, run twice with a different <code>app.mail.enabled</code> value — and a real Java object either exists in memory or doesn't. That single YAML flag is the entire mechanism. Nothing more mysterious is happening.</p>
+
+      <p class="explain"><b>The "exclude" escape hatch:</b> sometimes Spring Boot's own automatic guess is wrong for what you need — e.g. you want to build a <code>DataSource</code> completely by hand instead of letting Boot assemble one from <code>spring.datasource.*</code>. <code>@SpringBootApplication(exclude = {DataSourceAutoConfiguration.class})</code> tells Spring "don't even evaluate this specific auto-configuration class" — stronger and more direct than hoping a condition happens to fail.</p>
+      <div class="codeblock">
+        <div class="file">SpringBootConfigExampleApplication.java</div>
+        <pre><code><span class="cm">// left commented out in the real file -- this project WANTS the auto DataSource</span>
+<span class="cm">// @SpringBootApplication(exclude = { DataSourceAutoConfiguration.class })</span></code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="cache">
+    <div class="topic-head"><span class="pill">CACHE</span><h2>Caching in a REST service</h2></div>
+    <div class="card">
+      <p class="explain"><b>The idea:</b> <code>@Cacheable</code> skips the method body entirely on a hit. <code>@CachePut</code> always runs and refreshes the cache. <code>@CacheEvict</code> deletes one entry (or all, with <code>allEntries = true</code>).</p>
+      <div class="diagram">
+        <div class="box">GET /products/1</div>
+        <span class="arrow">→</span>
+        <div class="box accent">@Cacheable check</div>
+        <span class="arrow">→</span>
+        <div class="box good">HIT → return cached<span class="cap">no DB call</span></div>
+      </div>
+      <div class="diagram">
+        <div class="box"></div>
+        <div class="box"></div>
+        <div class="box warn">MISS → hit the DB → store in cache</div>
+      </div>
+      <div class="callout warn">
+        <span class="tag">Ties back to Phase 5</span>
+        <span class="body">The in-memory cache we used (<code>ConcurrentMapCacheManager</code>) lives on <b>one</b> instance's heap. Run 3 instances behind a load balancer and instance A's cache goes stale the moment instance B writes — that's why real deployments use <b>Redis</b> (one shared cache for every instance) instead.</span>
+      </div>
+      <div class="codeblock">
+        <div class="file">service/ProductService.java</div>
+        <pre><code><span class="ann">@Cacheable</span>(cacheNames = <span class="ph">"products"</span>, key = <span class="ph">"#id"</span>)
+public ProductDto getProduct(Long id) { ... }              <span class="cm">// skipped entirely on a hit</span>
+
+<span class="ann">@CachePut</span>(cacheNames = <span class="ph">"products"</span>, key = <span class="ph">"#result.id()"</span>)
+public ProductDto createProduct(ProductDto p) { ... }       <span class="cm">// always runs, refreshes cache</span>
+
+<span class="ann">@CacheEvict</span>(cacheNames = <span class="ph">"products"</span>, key = <span class="ph">"#id"</span>)
+public void deleteProduct(Long id) { ... }                  <span class="cm">// removes one entry</span></code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="mapstruct">
+    <div class="topic-head"><span class="pill">DTO</span><h2>MapStruct — Entity ↔ DTO mapping</h2></div>
+    <div class="card">
+      <p class="explain"><b>The idea:</b> never return a JPA <code>@Entity</code> straight from a controller. Map it to a DTO instead — MapStruct writes that mapping code <i>for you</i>, at compile time.</p>
+      <div class="diagram">
+        <div class="box">Product (JPA entity)<span class="cap">has DB-only fields</span></div>
+        <span class="arrow">→</span>
+        <div class="box accent">ProductMapper<span class="cap">generated at compile time</span></div>
+        <span class="arrow">→</span>
+        <div class="box good">ProductDto<span class="cap">what the client actually sees</span></div>
+      </div>
+      <div class="callout good"><span class="tag">Why it's free</span><span class="body">Unlike ModelMapper/Dozer (reflection at runtime), MapStruct generates a plain Java class — literally the code you'd have hand-written — so it costs nothing at runtime.</span></div>
+      <div class="codeblock">
+        <div class="file">mapper/ProductMapper.java</div>
+        <pre><code><span class="ann">@Mapper</span>(componentModel = <span class="ph">"spring"</span>)
+public interface ProductMapper {
+    ProductDto toDto(Product product);
+    Product toEntity(ProductDto dto);
+}
+<span class="cm">// compiled output: target/generated-sources/.../ProductMapperImpl.java</span>
+<span class="cm">// dto.setName(product.getName()) -- literally what you'd write by hand</span></code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="openapi">
+    <div class="topic-head"><span class="pill">API</span><h2>OpenAPI / Swagger</h2></div>
+    <div class="card">
+      <p class="explain"><b>The idea:</b> springdoc reads your controllers + DTOs and generates the API documentation automatically — you never hand-write a spec file.</p>
+      <div class="diagram">
+        <div class="box">@RestController + DTOs<span class="cap">your code</span></div>
+        <span class="arrow">→</span>
+        <div class="box accent">/v3/api-docs<span class="cap">generated JSON spec</span></div>
+        <span class="arrow">→</span>
+        <div class="box good">/swagger-ui.html<span class="cap">interactive page</span></div>
+      </div>
+      <div class="codeblock">
+        <div class="file">web/ProductController.java</div>
+        <pre><code><span class="ann">@Tag</span>(name = <span class="ph">"Products"</span>)
+<span class="ann">@RestController</span>
+<span class="ann">@RequestMapping</span>(<span class="ph">"/api/products"</span>)
+public class ProductController {
+    <span class="ann">@Operation</span>(summary = <span class="ph">"Fetch a product"</span>)
+    <span class="ann">@GetMapping</span>(<span class="ph">"/{id}"</span>)
+    public ProductDto getProduct(@PathVariable Long id) { ... }
+}</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="boot4">
+    <div class="topic-head"><span class="pill">v4</span><h2>Spring Boot 4 — verified, not guessed</h2></div>
+    <div class="card">
+      <p class="explain muted">Facts below were checked directly against the actual jars in this project, not assumed.</p>
+      <div class="callout warn"><span class="tag">Renamed</span><span class="body"><code>spring-boot-starter-web</code> → <code>spring-boot-starter-webmvc</code> (Boot 4 supports multiple web stacks, so the starter name is now explicit).</span></div>
+      <div class="callout warn"><span class="tag">Removed</span><span class="body"><code>H2ConsoleAutoConfiguration</code> is gone entirely — <code>spring.h2.console.enabled=true</code> is now a silent no-op. H2 still works fine as a plain JDBC datasource.</span></div>
+      <div class="callout good"><span class="tag">Simplified</span><span class="body">A <code>record</code> with one constructor is auto constructor-bound — no <code>@ConstructorBinding</code> annotation needed anymore.</span></div>
+    </div>
+  </section>
+
+  <section id="flash">
+    <div class="topic-head"><span class="pill">RECALL</span><h2>Quick recall — cover the answer, say it out loud</h2></div>
+    <div class="flash">
+      <div class="f"><div class="q">Highest-priority config source?</div><div class="a">Command-line arguments (<code>--server.port=...</code>).</div></div>
+      <div class="f"><div class="q">Why can't <code>@Bean</code> go on <code>AppProperties</code> directly?</div><div class="a"><code>@Bean</code> is a method annotation, not a class annotation.</div></div>
+      <div class="f"><div class="q">What breaks if you add <code>@Component</code> to a constructor-bound <code>@ConfigurationProperties</code> record?</div><div class="a">Spring tries to autowire the constructor args as beans instead of binding them from YAML → startup fails.</div></div>
+      <div class="f"><div class="q">Where do secrets go?</div><div class="a">Environment variables only — never a literal value in any <code>application-*.yml</code>.</div></div>
+      <div class="f"><div class="q">Why are singleton beans dangerous for state?</div><div class="a">One instance serves every user concurrently — a mutable field is shared, global state.</div></div>
+      <div class="f"><div class="q">Difference between <code>@Cacheable</code> and <code>@CachePut</code>?</div><div class="a"><code>@Cacheable</code> skips the method on a hit; <code>@CachePut</code> always runs and refreshes the cache.</div></div>
+      <div class="f"><div class="q">Why does MapStruct cost nothing at runtime?</div><div class="a">It generates plain Java mapping code at compile time — no reflection.</div></div>
+      <div class="f"><div class="q">Commenting out a key in a profile file — does that make it "unset"?</div><div class="a">No — it falls back to whatever the base <code>application.yml</code> already defines.</div></div>
+    </div>
+  </section>
+
+  <footer>Built from <code>SpringBootConfigExample</code> — every diagram above corresponds to real, tested code and real errors reproduced in this project. Slovak version: <code>exam-summary-sk.html</code>.</footer>
+</main>

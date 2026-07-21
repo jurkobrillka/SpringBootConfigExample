@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spring Boot Config &mdash; Recap</title>
+<style>
+  :root {
+    --bg: #F6F7F9;
+    --surface: #FFFFFF;
+    --surface-2: #EEF0F4;
+    --ink: #1A2029;
+    --muted: #667085;
+    --faint: #98A2B3;
+    --accent: #4C5FD5;
+    --accent-bg: #EAECFB;
+    --good: #1F9254;
+    --good-bg: #E7F6ED;
+    --warn: #9A5B0A;
+    --warn-bg: #FBF0DD;
+    --bad: #C0392B;
+    --bad-bg: #FBEAE8;
+    --border: #E2E5EA;
+    --radius: 12px;
+    --mono: ui-monospace, "JetBrains Mono", "Fira Code", "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #10141B; --surface: #171C24; --surface-2: #1D232D;
+      --ink: #E7EAF0; --muted: #8B93A3; --faint: #5B6472;
+      --accent: #93A2FF; --accent-bg: #232A45;
+      --good: #4ADE80; --good-bg: #163524;
+      --warn: #F5C463; --warn-bg: #3A2C10;
+      --bad: #F1948A; --bad-bg: #3A1917;
+      --border: #262D38;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  code { font-family: var(--mono); background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-size: 0.92em; }
+  a { color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 12px 24px; background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(8px); border-bottom: 1px solid var(--border);
+  }
+  .topbar .brand { font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: var(--ink); text-decoration: none; }
+  .topbar .switch { display: flex; gap: 8px; }
+  .topbar .switch a { font-family: var(--mono); font-size: 12px; font-weight: 700; text-decoration: none; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+  .topbar .switch a.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  main { max-width: 980px; margin: 0 auto; padding: 40px 24px 120px; display: flex; flex-direction: column; gap: 40px; }
+
+  header.page { display: flex; flex-direction: column; gap: 12px; }
+  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  h1 { margin: 0; font-size: clamp(26px, 3.6vw, 36px); font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; }
+  .lede { margin: 0; max-width: 68ch; color: var(--muted); font-size: 15px; }
+
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; }
+  nav.toc a { font-family: var(--mono); font-size: 12px; font-weight: 600; text-decoration: none; color: var(--accent); background: var(--accent-bg); padding: 6px 10px; border-radius: 999px; }
+
+  section { display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 70px; }
+  .topic-head { display: flex; align-items: center; gap: 12px; }
+  .pill { font-family: var(--mono); font-size: 12px; font-weight: 800; color: var(--accent); background: var(--accent-bg); padding: 4px 10px; border-radius: 999px; letter-spacing: .03em; }
+  h2 { margin: 0; font-size: 18px; font-weight: 700; }
+
+  .flash { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .flash .f { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .flash .q { font-size: 12.5px; font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+  .flash .a { font-size: 13px; color: var(--ink); }
+
+  .diagram { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 16px; background: var(--surface-2); border-radius: 10px; }
+  .diagram.column { flex-direction: column; align-items: stretch; }
+  .box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; font-size: 12.5px; font-family: var(--mono); text-align: center; flex: 1 1 130px; }
+  .box.accent { border-color: var(--accent); color: var(--accent); }
+  .box.good { border-color: var(--good); color: var(--good); }
+  .box .cap { display: block; font-family: var(--sans); font-size: 10.5px; color: var(--muted); margin-top: 4px; }
+  .arrow { color: var(--faint); font-size: 16px; flex: 0 0 auto; }
+
+  .ladder { display: flex; flex-wrap: wrap; gap: 0; }
+  .rung { flex: 1 1 130px; padding: 0 12px; position: relative; }
+  .rung:not(:last-child)::after { content: "\2192"; position: absolute; right: -3px; top: 4px; color: var(--faint); }
+  .rung .n { font-family: var(--mono); font-size: 11px; color: var(--accent); font-weight: 800; }
+  .rung .name { font-family: var(--mono); font-size: 12px; font-weight: 700; display: block; margin: 2px 0; }
+  .rung .d { font-size: 11px; color: var(--muted); }
+  .rung.win .name { color: var(--good); }
+
+  .codeblock { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .codeblock .file { font-family: var(--mono); font-size: 11px; color: var(--muted); background: var(--surface); padding: 6px 12px; border-bottom: 1px solid var(--border); }
+  .codeblock pre { margin: 0; padding: 12px 14px; overflow-x: auto; }
+  .codeblock code { background: none; padding: 0; font-size: 12px; line-height: 1.6; color: var(--ink); white-space: pre; }
+  .codeblock .ph { color: var(--good); }
+  .codeblock .cm { color: var(--faint); font-style: italic; }
+
+  table.dt { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.dt th, table.dt td { border: 1px solid var(--border); padding: 7px 9px; text-align: center; }
+  table.dt th { background: var(--surface-2); font-family: var(--mono); font-weight: 700; color: var(--muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: .03em; }
+  table.dt td:first-child { text-align: left; font-family: var(--mono); font-weight: 700; }
+  table.dt .yes { color: var(--good); font-weight: 700; }
+  .table-scroll { overflow-x: auto; }
+
+  .mermaid-wrap { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; overflow-x: auto; }
+  .mermaid-wrap .mermaid { display: flex; justify-content: center; }
+  .mermaid-wrap svg { max-width: 100%; height: auto; }
+  .diagram-label { font-family: var(--mono); font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+
+  footer.page { font-size: 12.5px; color: var(--faint); border-top: 1px solid var(--border); padding-top: 20px; }
+
+  @media (max-width: 640px) {
+    .rung:not(:last-child)::after { content: "\2193"; right: 50%; top: auto; bottom: -14px; }
+    .ladder { flex-direction: column; }
+    .rung { padding: 0 0 20px 0; }
+  }
+</style>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  mermaid.initialize({
+    startOnLoad: true,
+    securityLevel: "loose",
+    theme: isDark ? "dark" : "base",
+    themeVariables: isDark ? {
+      primaryColor: "#232A45", primaryTextColor: "#E7EAF0", primaryBorderColor: "#93A2FF",
+      lineColor: "#5B6472", secondaryColor: "#1D232D", tertiaryColor: "#171C24",
+      fontFamily: "ui-monospace, JetBrains Mono, monospace", fontSize: "13px"
+    } : {
+      primaryColor: "#EAECFB", primaryTextColor: "#1A2029", primaryBorderColor: "#4C5FD5",
+      lineColor: "#98A2B3", secondaryColor: "#EEF0F4", tertiaryColor: "#FFFFFF",
+      fontFamily: "ui-monospace, JetBrains Mono, monospace", fontSize: "13px"
+    }
+  });
+</script>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="brand" href="index.html">&larr; Spring Boot Config</a>
+  <nav class="switch">
+    <a href="knowledge.html">Knowledge</a>
+    <a class="active" href="recap.html">Recap</a>
+  </nav>
+</div>
+
+<main>
+  <header class="page">
+    <span class="eyebrow">Recap</span>
+    <h1>Spring Boot Configuration<br>Speed run</h1>
+    <nav class="toc">
+      <a href="#sources">Sources</a>
+      <a href="#precedence">Precedence</a>
+      <a href="#profiles">Profiles</a>
+      <a href="#settings">Settings</a>
+      <a href="#env">.env</a>
+      <a href="#secrets">Secrets service</a>
+      <a href="#pick">Which service</a>
+      <a href="#keyvault">Key Vault flow</a>
+      <a href="#lifecycle">Full lifecycle</a>
+      <a href="#flash">Flashcards</a>
+    </nav>
+  </header>
+
+  <section id="sources">
+    <div class="topic-head"><span class="pill">1</span><h2>The 5 configuration sources</h2></div>
+    <div class="diagram">
+      <div class="box accent">application.yml</div>
+      <div class="box accent">profile.yml</div>
+      <div class="box accent">Env vars</div>
+      <div class="box accent">JVM -D</div>
+      <div class="box accent">CLI --args</div>
+    </div>
+    <p class="lede">First two are packaged inside the .jar (shared defaults + per-environment overlay). Last three are supplied by whatever launches the process &mdash; a shell, Docker/K8s, or a CI pipeline.</p>
+  </section>
+
+  <section id="precedence">
+    <div class="topic-head"><span class="pill">2</span><h2>Precedence &mdash; right always wins</h2></div>
+    <div class="diagram column">
+      <div class="ladder">
+        <div class="rung"><span class="n">1</span><span class="name">application.yml</span><span class="d">default</span></div>
+        <div class="rung"><span class="n">2</span><span class="name">profile.yml</span><span class="d">overlay</span></div>
+        <div class="rung"><span class="n">3</span><span class="name">Env vars</span><span class="d">Docker/K8s</span></div>
+        <div class="rung"><span class="n">4</span><span class="name">JVM -D</span><span class="d">CI/pipelines</span></div>
+        <div class="rung win"><span class="n">5</span><span class="name">CLI --args</span><span class="d">wins</span></div>
+      </div>
+    </div>
+    <p class="lede">Profile files <b>overlay</b> the base file, they don't replace it, so deleting a key just exposes the base file's value underneath.</p>
+  </section>
+
+  <section id="profiles">
+    <div class="topic-head"><span class="pill">3</span><h2>Profiles</h2></div>
+    <p class="lede">Belongs in a profile: DB connection, external URLs, log level. Never belongs: business logic branching on profile name, or a literal secret. The compiled .jar must be identical everywhere; only external config changes.</p>
+
+    <div class="codeblock">
+      <div class="file">application.yml &mdash; which profile is active by default</div>
+      <pre><code>spring:
+  profiles:
+    active: <span class="ph">dev</span>   <span class="cm">// overridden in real deploys via SPRING_PROFILES_ACTIVE env var</span></code></pre>
+    </div>
+    <div class="codeblock">
+      <div class="file">src/main/resources/ &mdash; one file per profile, name is the pattern</div>
+      <pre><code>application.yml           <span class="cm">// shared base, always loaded</span>
+application-dev.yml       <span class="cm">// active when SPRING_PROFILES_ACTIVE=dev</span>
+application-stage.yml     <span class="cm">// active when SPRING_PROFILES_ACTIVE=stage</span>
+application-prod.yml      <span class="cm">// active when SPRING_PROFILES_ACTIVE=prod</span></code></pre>
+    </div>
+
+    <div class="flash">
+      <div class="f"><div class="q">dev</div><div class="a">H2 in-memory DB, DEBUG logging, sandbox API URL, Swagger + H2 console enabled &mdash; built for fast local iteration.</div></div>
+      <div class="f"><div class="q">stage</div><div class="a">Real Postgres, still the sandbox API URL &mdash; a prod-like setup used to test safely before a real release.</div></div>
+      <div class="f"><div class="q">prod</div><div class="a">Real Postgres and the real API URL, both injected via env vars; WARN logging; <code>ddl-auto: validate</code> so nothing auto-changes the schema.</div></div>
+    </div>
+  </section>
+
+  <section id="settings">
+    <div class="topic-head"><span class="pill">4</span><h2>Where each setting lives</h2></div>
+    <div class="table-scroll">
+      <table class="dt">
+        <thead><tr><th>Setting</th><th>Lives in</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>app name</td><td class="yes">application.yml</td><td style="text-align:left">Identity, constant everywhere</td></tr>
+          <tr><td>server.port</td><td class="yes">application.yml</td><td style="text-align:left">Default; platform often overrides via env var</td></tr>
+          <tr><td>datasource.url</td><td class="yes">profile.yml</td><td style="text-align:left">Different DB per environment</td></tr>
+          <tr><td>username/password</td><td class="yes">env var</td><td style="text-align:left">Secret, never committed</td></tr>
+          <tr><td>ddl-auto</td><td class="yes">profile.yml</td><td style="text-align:left">update (dev) vs validate (prod)</td></tr>
+          <tr><td>log level</td><td class="yes">profile.yml</td><td style="text-align:left">DEBUG (dev) vs WARN (prod)</td></tr>
+          <tr><td>API key / JWT secret</td><td class="yes">env var</td><td style="text-align:left">Leak = forged logins / stolen quota</td></tr>
+          <tr><td>timeouts/retries</td><td class="yes">application.yml</td><td style="text-align:left">Resilience policy, same everywhere</td></tr>
+          <tr><td>Swagger / H2 console</td><td class="yes">dev profile only</td><td style="text-align:left">Dev tooling, security risk in prod</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="env">
+    <div class="topic-head"><span class="pill">5</span><h2>.env files</h2></div>
+    <div class="codeblock">
+      <div class="file">.env</div>
+      <pre><code>DB_PASSWORD=<span class="ph">plaintext-here</span>   <span class="cm">// sits on disk, not built into the OS</span></code></pre>
+    </div>
+    <p class="lede">A plain text file a developer creates by hand; a dotenv-style tool loads it as env vars at process start. Anyone with filesystem access to that server (SSH, backup, leaked into git) can read the plaintext secret, this is exactly the risk a secrets service removes.</p>
+  </section>
+
+  <section id="secrets">
+    <div class="topic-head"><span class="pill">6</span><h2>External secrets service &ne; plain env var</h2></div>
+    <div class="diagram">
+      <div class="box accent">Vault</div>
+      <div class="box accent">Key Vault</div>
+      <div class="box accent">Secrets Manager</div>
+      <div class="box accent">GCP Secret Mgr</div>
+      <div class="box accent">Config Server</div>
+    </div>
+    <p class="lede">These answer "what populates the env var safely," not just "where the secret lives once running." They add: central rotation, audit trail, per-service access control, and a much smaller exposure surface than a raw env var. Sits <i>upstream</i> of the "env var" rung in the precedence chain, not as a new rung.</p>
+  </section>
+
+  <section id="pick">
+    <div class="topic-head"><span class="pill">7</span><h2>Which service to pick</h2></div>
+    <p class="lede">Orchestration (where a pod runs) and secrets management (how the app gets a password) are separate concerns that just happen to connect via sidecars/CSI drivers.</p>
+    <div class="table-scroll">
+      <table class="dt">
+        <thead><tr><th>Hosted in</th><th>Use</th></tr></thead>
+        <tbody>
+          <tr><td>Azure</td><td class="yes">Azure Key Vault (Managed Identity)</td></tr>
+          <tr><td>AWS</td><td class="yes">AWS Secrets Manager (IAM role)</td></tr>
+          <tr><td>GCP</td><td class="yes">GCP Secret Manager</td></tr>
+          <tr><td>Multi-cloud / on-prem</td><td class="yes">HashiCorp Vault</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="keyvault">
+    <div class="topic-head"><span class="pill">8</span><h2>Key Vault flow (worked example)</h2></div>
+    <div class="diagram">
+      <div class="box">Managed Identity</div>
+      <span class="arrow">&rarr;</span>
+      <div class="box">Azure AD token</div>
+      <span class="arrow">&rarr;</span>
+      <div class="box">Key Vault</div>
+      <span class="arrow">&rarr;</span>
+      <div class="box good">${DB_PASSWORD} resolved</div>
+    </div>
+    <div class="codeblock">
+      <div class="file">application-prod.yml</div>
+      <pre><code>spring.config.import: <span class="ph">"az-keyvault://my-project-kv.vault.azure.net/"</span>
+<span class="cm">// ${DB_USERNAME} / ${DB_PASSWORD} placeholders stay unchanged</span></code></pre>
+    </div>
+    <p class="lede">No credential is stored anywhere in code or config. The app's Managed Identity gets an Azure AD token, trades it for the secret. Keep <code>dev</code> on plain env vars; wiring Key Vault into dev is unnecessary overhead for local work.</p>
+  </section>
+
+  <section id="lifecycle">
+    <div class="topic-head"><span class="pill">9</span><h2>Full lifecycle: user click &rarr; Pod in Germany</h2></div>
+    <span class="diagram-label">Request path + where config gets injected</span>
+    <div class="mermaid-wrap">
+<pre class="mermaid">
+flowchart TD
+    User["Browser"] -->|"1. HTTPS request"| DNS["DNS + CDN /<br/>Load Balancer"]
+    DNS -->|"2. routes to region"| Ingress
+
+    subgraph DC["Region &mdash; e.g. Azure West Europe (Germany)"]
+        Ingress["3. Ingress"] --> Service["4. K8s Service<br/>(load-balances)"]
+        Service --> Pod1["Pod 1"]
+        Service --> Pod2["Pod 2"]
+        Service --> Pod3["Pod 3 (scaled)"]
+        ConfigMap["ConfigMap"] -.->|"env vars"| Pod1
+        Secret["Secret / Vault"] -.->|"env vars"| Pod1
+        HPA["HPA"] -.->|"adds/removes Pods"| Service
+    end
+
+    Pod1 -->|"5."| DB[("Database")]
+</pre>
+    </div>
+    <p class="lede">A "server in Germany" is a cluster of many nodes, each running several Pods &mdash; not one machine. Inside a Pod: image pulled &rarr; ConfigMap/Secret injected as env vars &rarr; JVM starts &rarr; Spring builds its Environment (sections 1&ndash;5 above) &rarr; readiness probe (<code>/actuator/health</code>) passes &rarr; Pod joins the Service and starts taking traffic.</p>
+
+    <span class="diagram-label">Autoscaling reacting to load</span>
+    <div class="mermaid-wrap">
+<pre class="mermaid">
+flowchart LR
+    A["Low traffic<br/>2 Pods"] -->|"HPA: CPU &gt; 70%"| B["Scale up<br/>6 Pods"]
+    B -->|"traffic drops"| C["Scale down<br/>2 Pods"]
+</pre>
+    </div>
+    <p class="lede">The Horizontal Pod Autoscaler adds/removes Pods based on load; every new Pod repeats the entire startup+config sequence on its own before it can serve traffic. That's why no Pod can rely on its own in-memory state. The next request may land on a totally different Pod.</p>
+  </section>
+
+  <section id="flash">
+    <div class="topic-head"><span class="pill">RECALL</span><h2>Quick recall</h2></div>
+    <div class="flash">
+      <div class="f"><div class="q">Highest-priority config source?</div><div class="a">Command-line arguments (<code>--server.port=...</code>).</div></div>
+      <div class="f"><div class="q">Where do secrets go in a simple setup?</div><div class="a">Environment variables only &mdash; never a literal value in any <code>application-*.yml</code>.</div></div>
+      <div class="f"><div class="q">Commenting out a key in a profile file &mdash; does that "unset" it?</div><div class="a">No &mdash; it falls back to whatever the base <code>application.yml</code> already defines.</div></div>
+      <div class="f"><div class="q">Why is <code>ddl-auto: validate</code> used in prod?</div><div class="a"><code>update</code>/<code>create</code> can silently alter or wipe a schema; <code>validate</code> only checks, never changes it.</div></div>
+      <div class="f"><div class="q">What's the biggest problem with a <code>.env</code> file on a real server?</div><div class="a">The secret sits as plaintext on disk &mdash; anyone with filesystem access can read it.</div></div>
+      <div class="f"><div class="q">What does a secrets service add that a plain env var doesn't?</div><div class="a">Central rotation, an audit trail, per-service access control, smaller exposure surface.</div></div>
+      <div class="f"><div class="q">Does using Kubernetes decide whether to use Vault or Key Vault?</div><div class="a">No &mdash; orchestration and secrets management are separate concerns. The choice follows your cloud provider.</div></div>
+      <div class="f"><div class="q">In the Key Vault example, what proves the app's identity?</div><div class="a">Its Azure Managed Identity &mdash; no password or client secret is stored anywhere.</div></div>
+      <div class="f"><div class="q">How does a Pod get added to a Service's traffic pool?</div><div class="a">Only after its readiness probe (<code>/actuator/health</code>) reports healthy &mdash; not the moment it starts.</div></div>
+      <div class="f"><div class="q">What triggers Kubernetes to create more Pods?</div><div class="a">The Horizontal Pod Autoscaler, watching a metric like CPU % against a configured threshold.</div></div>
+    </div>
+  </section>
+
+  <footer class="page">Built for <code>SpringBootConfigExample</code>. Full version: <a href="knowledge.html">knowledge.html</a>.</footer>
+</main>
+</body>
+</html>

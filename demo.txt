@@ -1,0 +1,305 @@
+================================================================================
+     DEMO.TXT - STEP-BY-STEP STUDY WALKTHROUGH
+     Companion to springConfig.txt. Every topic in that roadmap now has
+     working, heavily-commented code in this project. This file tells you,
+     in order, WHICH FILE TO OPEN and WHAT TO LOOK FOR in it. The "why" for
+     each concept lives in the code comments themselves - this file is the
+     map, not the territory.
+================================================================================
+
+HOW TO USE THIS FILE
+  1. Open each file below in the order listed - later topics build on earlier
+     ones (Phase 2 assumes you understand Phase 1, etc).
+  2. Read the class/file-level Javadoc or header comment first, then the
+     inline comments on individual lines/methods.
+  3. Where a "TRY IT" step is listed, actually run it. Reading about
+     property precedence is not the same as watching --server.port=9191
+     win over everything else on the command line.
+  4. Run the app with: mvnw.cmd spring-boot:run   (defaults to the "dev"
+     profile - see application.yml - so it needs no external setup, H2 is
+     in-memory).
+
+
+================================================================================
+PHASE 1 - THE ABSOLUTE BASICS & PROPERTY INJECTION
+================================================================================
+Open, in this order:
+  1. src/main/resources/application.properties
+       - flat key=value syntax. Header comment explains why this file and
+         application.yml are BOTH present (a deliberate side-by-side
+         comparison - normally a project picks one format).
+  2. src/main/resources/application.yml
+       - the same idea as nested YAML maps. Compare the "app:" tree here
+         with the equivalent flat dotted keys the .properties file would need.
+  3. src/main/java/.../config/ValueInjectionDemo.java
+       - @Value with a default placeholder (${greeting.message:default}),
+         @Value with no default, and all three injection styles (field,
+         constructor, setter) with comments on when to prefer which.
+
+TRY IT:
+  - Run the app, watch the console print the [ValueInjectionDemo] lines at
+    startup - that's @Value actually resolving values.
+  - Uncomment the "greeting: message: ..." block in application.yml, restart,
+    and watch the printed value change - proves the default placeholder was
+    really a fallback, not the "always" value.
+
+
+================================================================================
+PHASE 2 - TYPE-SAFE CONFIGURATION (@ConfigurationProperties)
+================================================================================
+Open, in this order:
+  1. src/main/java/.../config/AppProperties.java
+       - the whole "app.*" YAML tree bound to one validated Java record.
+         Read the class Javadoc for WHY a record gives you constructor
+         binding + immutability for free (no @ConstructorBinding needed
+         anymore for a single-constructor class).
+  2. src/main/java/.../SpringBootConfigExampleApplication.java
+       - see @EnableConfigurationProperties(AppProperties.class) and the
+         comment explaining why a plain record needs that (it isn't a
+         @Component, so component scanning alone won't find it).
+  3. target/classes/META-INF/spring-configuration-metadata.json (after
+     running `mvnw.cmd compile`)
+       - the file spring-boot-configuration-processor generates FROM
+         AppProperties.java. This is what makes your IDE autocomplete
+         "app.payment.api-url" while you type in application.yml.
+
+TRY IT (verified commands below - actually run them, don't just read):
+  - GOTCHA WORTH KNOWING: commenting out "api-url" in application-prod.yml
+    alone does NOT make it missing. Profile files OVERLAY application.yml,
+    they don't replace it (Phase 3) - the base application.yml still has
+    "app.payment.api-url: https://sandbox...", so it silently falls back to
+    that and boots fine. This is property precedence working exactly as
+    designed, just not what you might expect at first.
+
+  - To force a genuinely blank value and see @NotBlank fail fast (command-line
+    args are highest priority, so this beats every other source; the H2
+    override avoids needing a real Postgres server just for this test):
+
+      SET SPRING_PROFILES_ACTIVE=prod
+      mvnw.cmd spring-boot:run -Dspring-boot.run.arguments="--spring.datasource.url=jdbc:h2:mem:proptest;DB_CLOSE_DELAY=-1 --spring.datasource.driver-class-name=org.h2.Driver --spring.datasource.username=sa --spring.datasource.password= --spring.jpa.hibernate.ddl-auto=update --app.payment.api-url="
+
+    Expect: "APPLICATION FAILED TO START ... Property: app.payment.apiUrl,
+    Value: "", Reason: app.payment.api-url must be set" - startup refuses to
+    proceed, no NPE three requests later.
+
+  - MORE REALISTIC FAILURE MODE: in a real deployment nobody comments out the
+    yml line - they just forget to set the PAYMENT_API_URL env var while
+    "api-url: ${PAYMENT_API_URL}" stays in application-prod.yml. Try:
+
+      SET SPRING_PROFILES_ACTIVE=prod
+      SET DB_USERNAME=test
+      SET DB_PASSWORD=test
+      mvnw.cmd spring-boot:run
+
+    This fails EARLIER and DIFFERENTLY - not a Bean Validation error but
+    "Could not resolve placeholder 'PAYMENT_API_URL'" - the placeholder
+    itself can't be resolved before binding/validation ever runs. Both are
+    "fail fast," just at different layers of the startup process.
+
+
+================================================================================
+PHASE 3 - OVERRIDE STRATEGY & PROPERTY PRECEDENCE
+================================================================================
+No single file "teaches" this one - it's about watching the SAME key change
+value depending on where you set it. The ordered list (highest to lowest
+priority) is documented at the top of application.yml.
+
+TRY IT (do these one at a time, each overrides the last):
+  1. Baseline:            mvnw.cmd spring-boot:run
+                           -> starts on port 8080 (from application.yml)
+  2. Env var override:    SERVER_PORT=8081 mvnw.cmd spring-boot:run
+                           -> starts on 8081 (OS env var beats application.yml)
+  3. JVM system property: mvnw.cmd spring-boot:run -Dspring-boot.run.jvmArguments=-Dserver.port=8082
+                           -> starts on 8082 (-D beats env var)
+  4. Command-line arg:    mvnw.cmd spring-boot:run -Dspring-boot.run.arguments=--server.port=8083
+                           -> starts on 8083 (--arg beats everything else)
+  Each step should win over the previous one - that IS property precedence,
+  demonstrated instead of memorized.
+
+
+================================================================================
+PHASE 4 - SPRING PROFILES: WHAT BELONGS, WHAT DOESN'T
+================================================================================
+Open, in this order:
+  1. src/main/resources/application-dev.yml
+       - infra-only overrides: H2 in-memory DB, sandbox payment URL, DEBUG logs.
+  2. src/main/resources/application-stage.yml
+       - the middle ground: prod-shaped infra (Postgres), sandbox integrations.
+  3. src/main/resources/application-prod.yml
+       - real Postgres via env-var placeholders, real payment URL via env var,
+         WARN-level logging. Read the header comment: NO secret is ever a
+         literal value in this file.
+  4. src/main/java/.../profile/ProfileAntiPatternDemo.java
+       - correctUsage() shows the RIGHT way (code doesn't know the profile
+         exists). The Javadoc on antiPatternExplanation() has a full
+         commented-out example of the WRONG way (branching business logic
+         on Environment.acceptsProfiles(...)) with an explanation of why
+         it's dangerous (dev and prod stop running the same code).
+
+TRY IT:
+  - mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=prod
+    (it will fail to start - DB_USERNAME/DB_PASSWORD/PAYMENT_API_URL aren't
+    set. That failure IS the lesson: prod refuses to boot with missing
+    secrets instead of silently using a blank password.)
+
+
+================================================================================
+PHASE 5 - STATELESS ARCHITECTURE
+================================================================================
+Open, in this order:
+  1. src/main/java/.../profile/StatelessVsStatefulDemo.java
+       - class Javadoc explains WHY singleton beans + instance fields =
+         shared-across-every-user bugs. The commented-out
+         "lastRequestedUserName" field is the anti-pattern, worked through
+         in detail. describeStatus() and incrementAndGetLocalOnlyCounter()
+         show what IS safe to keep on a bean (static read-only lookups;
+         per-instance metrics that are ALLOWED to differ across a cluster).
+  2. src/main/java/.../config/CacheConfig.java
+       - the "Why not in production" section connects statelessness
+         directly to caching: an in-memory cache per instance goes stale
+         the moment you run more than one instance behind a load balancer.
+
+
+================================================================================
+PHASE 6 - AUTO-CONFIGURATION & CONDITIONAL BEANS
+================================================================================
+Open, in this order:
+  1. src/main/java/.../SpringBootConfigExampleApplication.java
+       - top comment block breaks @SpringBootApplication into the three
+         annotations it's shorthand for, and shows (commented out) the
+         `exclude = { DataSourceAutoConfiguration.class }` syntax.
+  2. src/main/java/.../config/CustomAutoConfiguration.java
+       - mailNotifier() bean: @ConditionalOnProperty - only exists if
+         app.mail.enabled=true.
+       - h2AvailabilityMarker() bean: @ConditionalOnClass - only exists if
+         a given class is on the classpath at all.
+
+TRY IT:
+  - app.mail.enabled is false in application-dev.yml and true in
+    application-prod.yml. Add a quick @Autowired(required = false)
+    CustomAutoConfiguration.MailNotifier field to any @Component and log
+    whether it's null - watch it flip between profiles with zero code changes.
+
+
+================================================================================
+CACHING (Spring Cache abstraction, in-memory vs Redis, RESTful caching)
+================================================================================
+Open, in this order:
+  1. src/main/java/.../config/CacheConfig.java
+       - @EnableCaching + ConcurrentMapCacheManager. Long comment block
+         covers: what "native"/in-memory caching means, why it breaks the
+         moment you run multiple instances (ties back to Phase 5), what
+         swapping in RedisCacheManager would look like, and where Caffeine
+         fits as the "single-instance but TTL-aware" middle ground.
+  2. src/main/java/.../service/ProductService.java
+       - @Cacheable (read, skips the method body on a cache hit),
+         @CachePut (write, always runs, refreshes the cache),
+         @CacheEvict by key (single-entry deletion - "mazanie"), and
+         @CacheEvict(allEntries = true) (bulk invalidation/rebuild -
+         "prehadzovanie"). Each annotation has a comment explaining the
+         semantic difference from its neighbors.
+  3. src/main/java/.../web/ProductController.java
+       - the REST surface wrapping the above: GET (cached), POST/PUT
+         (cache-refreshing writes), DELETE (single evict),
+         DELETE /api/products/cache (evict everything).
+
+TRY IT (app running on the dev profile):
+  curl -X POST localhost:8080/api/products -H "Content-Type: application/json" -d "{\"name\":\"Widget\",\"price\":9.99}"
+  curl localhost:8080/api/products/1        <- cache MISS, hits the DB
+  curl localhost:8080/api/products/1        <- cache HIT, no DB call
+  curl -X DELETE localhost:8080/api/products/1
+  curl localhost:8080/api/products/1        <- 404, cache entry evicted too
+
+
+================================================================================
+MAPSTRUCT (compile-time Entity <-> DTO mapping)
+================================================================================
+Open, in this order:
+  1. src/main/java/.../domain/Product.java
+       - the JPA entity. Javadoc explains why it's not exposed directly.
+  2. src/main/java/.../dto/ProductDto.java
+       - the public-facing shape.
+  3. src/main/java/.../mapper/ProductMapper.java
+       - the @Mapper interface. Javadoc explains what MapStruct generates
+         and why it costs nothing at runtime (unlike reflection-based
+         mappers like ModelMapper).
+  4. target/generated-sources/annotations/.../mapper/ProductMapperImpl.java
+     (only exists after `mvnw.cmd compile`)
+       - THE ACTUAL GENERATED CODE. Open this to see MapStruct produced
+         exactly the field-by-field mapping you'd have hand-written.
+
+
+================================================================================
+OPEN-API / SWAGGER
+================================================================================
+Open:
+  1. src/main/java/.../config/OpenApiConfig.java
+       - customizes the document's title/description metadata only.
+  2. src/main/java/.../web/ProductController.java
+       - @Tag / @Operation annotations that enrich the generated docs.
+
+TRY IT (app running):
+  - http://localhost:8080/swagger-ui.html   -> interactive API explorer
+  - http://localhost:8080/v3/api-docs       -> raw generated OpenAPI JSON
+
+
+================================================================================
+PROPERTY / OVERRIDE PRECEDENCE - QUICK REFERENCE
+================================================================================
+Highest to lowest priority (full explanation: top of application.yml):
+  1. Command-line arguments        --server.port=9090
+  2. JVM system properties         -Dserver.port=9090
+  3. OS environment variables      SERVER_PORT=9090   <- what Docker/K8s use
+  4. External application-{profile}.yml (outside the jar)
+  5. Packaged application-{profile}.yml  (inside the jar) - application-dev.yml etc.
+  6. Packaged application.yml (no profile) - the base defaults
+
+
+================================================================================
+SPRING PROFILES - QUICK REFERENCE
+================================================================================
+BELONGS in a profile:            DOES NOT belong in a profile:
+  - DB connection details          - business logic branching on profile name
+  - external integration URLs      - hardcoded secrets/passwords (use ${ENV_VAR})
+  - logging verbosity
+
+
+================================================================================
+WHAT'S NEW / DIFFERENT IN SPRING BOOT 4 (things actually verified in THIS
+project while building it, not just read about)
+================================================================================
+  - Starter rename: "spring-boot-starter-web" -> "spring-boot-starter-webmvc"
+    (see pom.xml) - Boot 4 / Spring Framework 7 support multiple web stacks,
+    so the starter name now says explicitly which one (MVC vs WebFlux).
+  - H2ConsoleAutoConfiguration has been REMOVED from spring-boot-autoconfigure
+    entirely (verified: the class is not in spring-boot-autoconfigure-4.1.0.jar).
+    spring.h2.console.enabled is now a harmless no-op - see the comment in
+    application-dev.yml. H2 as a plain JDBC datasource still works fine.
+  - Constructor binding for @ConfigurationProperties no longer needs the
+    @ConstructorBinding annotation for a class/record with a single
+    constructor - see AppProperties.java.
+
+
+================================================================================
+FULL FILE INDEX (everything added to the project, one line each)
+================================================================================
+pom.xml                                             all new dependencies, with a comment on why each was added
+src/main/resources/application.properties           Phase 1 - flat properties format
+src/main/resources/application.yml                  Phase 1/3 - base config, precedence order, YAML nesting
+src/main/resources/application-dev.yml               Phase 4 - dev profile (H2, sandbox, DEBUG)
+src/main/resources/application-stage.yml              Phase 4 - stage profile (prod-shaped infra, sandbox integrations)
+src/main/resources/application-prod.yml               Phase 4 - prod profile (Postgres via env vars, no hardcoded secrets)
+config/ValueInjectionDemo.java                       Phase 1 - @Value, all injection styles, default placeholders
+config/AppProperties.java                            Phase 2 - @ConfigurationProperties, constructor binding, validation
+config/CustomAutoConfiguration.java                  Phase 6 - @ConditionalOnProperty / @ConditionalOnClass
+config/CacheConfig.java                              Caching - @EnableCaching, in-memory vs Redis vs Caffeine
+config/OpenApiConfig.java                            OpenAPI - document metadata
+profile/ProfileAntiPatternDemo.java                  Phase 4 - profile dos/don'ts, worked anti-pattern example
+profile/StatelessVsStatefulDemo.java                 Phase 5 - stateless beans, worked anti-pattern example
+domain/Product.java                                  MapStruct - JPA entity
+dto/ProductDto.java                                  MapStruct - public API shape
+mapper/ProductMapper.java                            MapStruct - compile-time generated mapper
+repository/ProductRepository.java                    Spring Data JPA repository backing the caching demo
+service/ProductService.java                          Caching - @Cacheable / @CachePut / @CacheEvict, worked examples
+web/ProductController.java                           Caching + OpenAPI - REST surface tying it all together
+SpringBootConfigExampleApplication.java              Phase 2/6 - @EnableConfigurationProperties, auto-config exclude example

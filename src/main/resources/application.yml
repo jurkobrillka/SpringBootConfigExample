@@ -1,0 +1,76 @@
+# ================================================================================
+# BASE CONFIGURATION - loaded for EVERY profile, in EVERY environment.
+#
+# PHASE 1: properties vs YAML
+#   YAML lets you nest keys instead of repeating a dotted prefix on every line.
+#   Compare "app:" below with the flat app.payment.api-url style you'd need in
+#   a .properties file - see application.properties for that side of the story.
+#
+# PHASE 3: property source precedence
+#   This file is the LOWEST-priority source Spring Boot reads (it's the
+#   default, no-profile config packaged inside the jar). Everything else -
+#   profile-specific files, OS env vars, JVM -D flags, command-line args -
+#   overrides what's defined here. Full ordered list lives in
+#   demo.txt and PHASE 3 of springConfig.txt:
+#     1. Command-line args            (--server.port=9090)      highest
+#     2. JVM system properties        (-Dserver.port=9090)
+#     3. OS environment variables     (SERVER_PORT=9090)
+#     4. External application-{profile}.yml (outside the jar)
+#     5. Packaged application-{profile}.yml  (inside the jar)   <- application-dev.yml / application-prod.yml
+#     6. This file (packaged application.yml, no profile)       lowest
+# ================================================================================
+
+spring:
+  application:
+    name: SpringBootConfigExample
+
+  # PHASE 4: which profile is active when nothing else says otherwise.
+  # Defaulting to "dev" means `mvn spring-boot:run` works immediately against
+  # the in-memory H2 database - no external services required to get started.
+  # In real deployments this is never relied on: prod sets SPRING_PROFILES_ACTIVE=prod
+  # as an OS env var (PHASE 3, priority #3), which overrides this line.
+  profiles:
+    active: dev
+
+  # CACHING TOPIC: turns the Spring Cache abstraction on (@EnableCaching is still
+  # required on a @Configuration class - see config/CacheConfig.java). The actual
+  # CacheManager implementation (simple in-memory map here, Redis in a real
+  # deployment) is what changes per environment - see the notes in CacheConfig.
+  cache:
+    type: simple
+
+server:
+  port: 8080
+
+# PHASE 2: this entire "app" tree is bound to config/AppProperties.java via
+# @ConfigurationProperties(prefix = "app") + constructor binding. It is NEVER
+# read with @Value - see that class for why a typed, validated object beats
+# scattered @Value("${app.payment.api-url}") lookups.
+app:
+  payment:
+    api-url: https://sandbox.payments.example.com
+    timeout-ms: 3000
+  mail:
+    from: noreply@example.com
+    enabled: false
+
+# PHASE 1: consumed via @Value("${greeting.message:Hello, default value!}") in
+# config/ValueInjectionDemo.java. Deliberately left UNSET here so you can see
+# the ":default" fallback in the @Value expression actually fire at startup -
+# uncomment the two lines below and restart to see the injected value change.
+greeting:
+   message: Hello from application.yml
+
+logging:
+  level:
+    root: INFO
+    com.tms.springbootconfigexample: INFO
+
+# OPEN-API TOPIC: springdoc-openapi reads these to know where to publish the
+# raw OpenAPI JSON and the Swagger UI page. Once the app is running, visit
+# http://localhost:8080/swagger-ui.html
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html

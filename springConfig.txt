@@ -1,0 +1,143 @@
+================================================================================
+     SPRING BOOT CONFIGURATION LEARNING ROADMAP - VERSION 2 (2026)
+     [Updated with Feedback and Industry Practices from Senior Developer]
+================================================================================
+This comprehensive guide will prepare you step-by-step for architectural and
+technical discussions with senior developers. It focuses not only on basic syntax,
+but primarily on production-ready strategies, override mechanisms, and stateless
+configuration in modern cloud environments.
+
+================================================================================
+PHASE 1: THE ABSOLUTE BASICS & PROPERTY INJECTION
+================================================================================
+Goal: Understand where configuration lives, how Spring Boot reads it at startup,
+and how to perform basic property injection into your Java classes.
+
+1. What to Search For (Search Queries):
+   * "spring boot application.properties vs application.yml"
+   * "spring boot @Value annotation tutorial"
+   * "spring boot default port configuration"
+
+2. Core Concepts to Learn:
+   * properties vs. YAML: YAML supports hierarchical maps, lists, and cleaner
+     structuring, while properties files use a flat key-value format.
+   * Property Injection: Using `@Value("${property.key}")` to inject values
+     directly into fields, constructor parameters, or setter methods.
+   * Default Placeholders: How to specify fallback values like
+     `@Value("${my.property:default_value}")` to prevent startup errors.
+
+
+================================================================================
+PHASE 2: TYPE-SAFE CONFIGURATION (THE PROFESSIONAL WAY)
+================================================================================
+Goal: Move away from brittle, hardcoded string values in @Value annotations.
+Learn how to map nested properties directly to validated, type-safe Java objects.
+
+1. What to Search For (Search Queries):
+   * "spring boot @ConfigurationProperties guide"
+   * "spring boot configuration metadata processor"
+   * "spring boot @Validated with @ConfigurationProperties"
+   * "spring boot constructor binding configurationproperties"
+
+2. Core Concepts to Learn:
+   * `@ConfigurationProperties`: Maps hierarchical properties to structured Java classes.
+   * Constructor Binding (`@ConstructorBinding`): Enables immutable configuration
+     classes (the standard modern practice in Spring Boot 3.x and 4.x).
+   * Configuration Validation: Using Jakarta Bean Validation annotations
+     (like `@NotNull`, `@Min`, `@Max`, `@Email`) directly on your configuration
+     classes to fail-fast during startup if bad data is provided.
+   * IDE Autocomplete Support: Generating metadata using the
+     `spring-boot-configuration-processor` dependency so your IDE autocomplete
+     suggests your custom property keys as you type them.
+
+
+================================================================================
+PHASE 3: OVERRIDE STRATEGY & PROPERTY PRECEDENCE
+================================================================================
+Goal: Understand exactly which configuration source takes precedence (Property Precedence).
+This is critical for deploying applications across different environments (Dev, Prod).
+
+1. What to Search For (Search Queries):
+   * "spring boot property source precedence"
+   * "spring boot externalized configuration priority"
+   * "how to override spring boot properties on command line"
+
+2. Core Concepts to Learn:
+   * Order of Precedence (from highest priority to lowest):
+     1. Command-line arguments (e.g., `--server.port=9090`) -> Overrides everything.
+     2. JVM System Properties (`-Dserver.port=9090`).
+     3. OS Environment Variables (e.g., `SERVER_PORT=9090`) -> Crucial for Docker/Kubernetes!
+     4. Profile-specific configuration files outside your packaged JAR (e.g., external `application-prod.yml`).
+     5. Profile-specific configuration files inside your packaged JAR (`application-dev.yml`).
+     6. Default `application.yml` / `application.properties` inside the JAR.
+   * Override Strategy: Keep sensible default values for local development in your files,
+     and cleanly override them in staging or production using OS Environment Variables without rebuilding your code.
+
+
+================================================================================
+PHASE 4: SPRING PROFILES - WHAT BELONGS THERE & WHAT ABSOLUTELY DOES NOT
+================================================================================
+Goal: Learn how to properly use Spring Profiles (`dev`, `stage`, `prod`)
+and avoid common anti-patterns that introduce bugs and security vulnerabilities.
+
+1. What to Search For (Search Queries):
+   * "spring boot profiles best practices"
+   * "spring boot profiles dos and don'ts"
+   * "spring boot active profiles environment variable"
+
+2. What BELONGS in Profiles (When to use them):
+   * Infrastructure differences: Database connections (local H2 vs. production PostgreSQL).
+   * External integrations: Sandbox payment gateway API vs. real production API URL.
+   * Logging Levels: Detailed `DEBUG` or `TRACE` for development, but strict `INFO` or `WARN` in production.
+
+3. What DOES NOT BELONG in Profiles (When to avoid them):
+   * Business Logic: Never change your code's core logic based on the active profile
+     (e.g., `if (profile.equals("dev")) { skipValidation() }`). The code must execute identically.
+   * Secrets & Credentials: No production passwords or secret keys should ever be
+     hardcoded in `application-prod.yml`. Instead, use references to environment
+     variables (e.g., `password: ${DB_PASSWORD}`), which are injected securely at runtime.
+
+
+================================================================================
+PHASE 5: STATELESS CONFIGURATION (STATELESS ARCHITECTURE)
+================================================================================
+Goal: Learn how to configure a modern application to be completely stateless,
+highly scalable, and cloud-native.
+
+1. What to Search For (Search Queries):
+   * "The 12-Factor App - III. Config" (An industry-standard methodology for cloud apps)
+   * "spring stateless architecture best practices"
+   * "spring singleton bean stateless vs stateful"
+   * "spring boot external configuration server"
+
+2. Core Concepts to Learn:
+   * 12-Factor App (Factor III. Config): Strict separation of config from code.
+     The application build (the JAR file) must be identical across all environments,
+     with only the externalized config changing.
+   * Stateless Beans: Spring Beans (`@Service`, `@RestController`) should not store
+     user-specific state in class-level instance variables. All state must be delegated
+     to external databases or distributed caches (e.g., Redis).
+   * Why it matters: To scale up, you must be able to spin up multiple instances
+     of the same stateless JAR file behind a load balancer. Any instance must be able
+     to process any request without relying on local in-memory state.
+
+
+================================================================================
+PHASE 6: UNDER THE HOOD - AUTO-CONFIGURATION & "MAGIC"
+================================================================================
+Goal: Demystify how Spring Boot automatically configures libraries, and learn
+how to exclude or customize these behaviors when necessary.
+
+1. What to Search For (Search Queries):
+   * "how spring boot @EnableAutoConfiguration works"
+   * "spring boot @ConditionalOnProperty and @ConditionalOnClass"
+   * "how to exclude auto configuration spring boot"
+
+2. Core Concepts to Learn:
+   * Conditional Beans (`@Conditional`): How Spring decides whether or not to create a
+     bean (e.g., loading database configurations only if a driver class is present on the classpath).
+   * Excluding Auto-configurations: Overriding default behaviors that interfere
+     with your custom setups (e.g., `@SpringBootApplication(exclude = {DataSourceAutoConfiguration.class})`).
+
+================================================================================
+

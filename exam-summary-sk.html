@@ -1,0 +1,481 @@
+<title>Spring Boot Konfigurácia — Ťahák pred skúškou</title>
+<style>
+  :root {
+    --bg: #F6F7F9;
+    --surface: #FFFFFF;
+    --surface-2: #EEF0F4;
+    --ink: #1A2029;
+    --muted: #667085;
+    --faint: #98A2B3;
+    --accent: #4C5FD5;
+    --accent-bg: #EAECFB;
+    --good: #1F9254;
+    --good-bg: #E7F6ED;
+    --warn: #9A5B0A;
+    --warn-bg: #FBF0DD;
+    --border: #E2E5EA;
+    --radius: 12px;
+    --mono: ui-monospace, "JetBrains Mono", "Fira Code", "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #10141B; --surface: #171C24; --surface-2: #1D232D;
+      --ink: #E7EAF0; --muted: #8B93A3; --faint: #5B6472;
+      --accent: #93A2FF; --accent-bg: #232A45;
+      --good: #4ADE80; --good-bg: #163524;
+      --warn: #F5C463; --warn-bg: #3A2C10;
+      --border: #262D38;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #10141B; --surface: #171C24; --surface-2: #1D232D;
+    --ink: #E7EAF0; --muted: #8B93A3; --faint: #5B6472;
+    --accent: #93A2FF; --accent-bg: #232A45;
+    --good: #4ADE80; --good-bg: #163524;
+    --warn: #F5C463; --warn-bg: #3A2C10;
+    --border: #262D38;
+  }
+  :root[data-theme="light"] {
+    --bg: #F6F7F9; --surface: #FFFFFF; --surface-2: #EEF0F4;
+    --ink: #1A2029; --muted: #667085; --faint: #98A2B3;
+    --accent: #4C5FD5; --accent-bg: #EAECFB;
+    --good: #1F9254; --good-bg: #E7F6ED;
+    --warn: #9A5B0A; --warn-bg: #FBF0DD;
+    --border: #E2E5EA;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  code { font-family: var(--mono); background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-size: 0.92em; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  main { max-width: 980px; margin: 0 auto; padding: 48px 24px 100px; display: flex; flex-direction: column; gap: 44px; }
+
+  header { display: flex; flex-direction: column; gap: 12px; }
+  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  h1 { margin: 0; font-size: clamp(26px, 3.6vw, 36px); font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; }
+  .lede { margin: 0; max-width: 68ch; color: var(--muted); font-size: 15.5px; }
+
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; }
+  nav.toc a {
+    font-family: var(--mono); font-size: 12px; font-weight: 600; text-decoration: none;
+    color: var(--accent); background: var(--accent-bg); padding: 6px 10px; border-radius: 999px;
+  }
+
+  section { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 20px; }
+  .topic-head { display: flex; align-items: center; gap: 12px; }
+  .pill { font-family: var(--mono); font-size: 12px; font-weight: 800; color: var(--accent); background: var(--accent-bg); padding: 4px 10px; border-radius: 999px; letter-spacing: .03em; }
+  h2 { margin: 0; font-size: 19px; font-weight: 700; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+  .explain { font-size: 14.5px; color: var(--ink); }
+  .explain b { color: var(--ink); }
+  .explain.muted { color: var(--muted); }
+
+  .callout { display: flex; gap: 10px; padding: 12px 14px; border-radius: 8px; font-size: 13.5px; align-items: flex-start; }
+  .callout.warn { background: var(--warn-bg); color: var(--warn); }
+  .callout.good { background: var(--good-bg); color: var(--good); }
+  .callout .tag { font-family: var(--mono); font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; padding-top: 1px; }
+  .callout span.body { color: var(--ink); opacity: .92; }
+
+  .diagram { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 18px; background: var(--surface-2); border-radius: 10px; }
+  .diagram.column { flex-direction: column; align-items: stretch; }
+  .box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 14px; font-size: 13px; font-family: var(--mono); text-align: center; flex: 1 1 140px;
+  }
+  .box.accent { border-color: var(--accent); color: var(--accent); }
+  .box.good { border-color: var(--good); color: var(--good); }
+  .box.warn { border-color: var(--warn); color: var(--warn); }
+  .box .cap { display: block; font-family: var(--sans); font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .arrow { color: var(--faint); font-size: 18px; flex: 0 0 auto; }
+  .stack { display: flex; flex-direction: column; gap: 0; }
+  .layer { border: 1px solid var(--border); background: var(--surface); padding: 10px 14px; font-size: 12.5px; font-family: var(--mono); position: relative; }
+  .layer:first-child { border-radius: 8px 8px 0 0; }
+  .layer:last-child { border-radius: 0 0 8px 8px; }
+  .layer.hi { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .layer .cap { font-family: var(--sans); color: var(--muted); font-weight: 400; }
+
+  .ladder { display: flex; flex-wrap: wrap; gap: 0; }
+  .rung { flex: 1 1 140px; padding: 0 14px; position: relative; }
+  .rung:not(:last-child)::after { content: "→"; position: absolute; right: -3px; top: 4px; color: var(--faint); }
+  .rung .n { font-family: var(--mono); font-size: 11px; color: var(--accent); font-weight: 800; }
+  .rung .name { font-family: var(--mono); font-size: 12.5px; font-weight: 700; display: block; margin: 2px 0; }
+  .rung .d { font-size: 11.5px; color: var(--muted); }
+  .rung.win .name { color: var(--good); }
+
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+
+  .flash { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .flash .f { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .flash .q { font-size: 12.5px; font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+  .flash .a { font-size: 13px; color: var(--ink); }
+
+  .codeblock { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .codeblock .file { font-family: var(--mono); font-size: 11px; color: var(--muted); background: var(--surface); padding: 6px 12px; border-bottom: 1px solid var(--border); }
+  .codeblock pre { margin: 0; padding: 14px 16px; overflow-x: auto; }
+  .codeblock code { background: none; padding: 0; font-size: 12.5px; line-height: 1.65; color: var(--ink); white-space: pre; }
+  .codeblock .ann { color: var(--accent); font-weight: 600; }
+  .codeblock .ph { color: var(--good); }
+  .codeblock .cm { color: var(--faint); font-style: italic; }
+
+  .decision-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .decision-table th, .decision-table td { border: 1px solid var(--border); padding: 8px 10px; text-align: center; }
+  .decision-table th { background: var(--surface-2); font-family: var(--mono); font-weight: 700; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .03em; }
+  .decision-table td:first-child { text-align: left; font-family: var(--mono); font-weight: 700; }
+  .decision-table .yes { color: var(--good); font-weight: 700; }
+  .decision-table .no { color: var(--warn); font-weight: 700; }
+
+  footer { font-size: 12.5px; color: var(--faint); border-top: 1px solid var(--border); padding-top: 20px; }
+
+  @media (max-width: 640px) {
+    .rung:not(:last-child)::after { content: "↓"; right: 50%; top: auto; bottom: -14px; }
+    .ladder { flex-direction: column; }
+    .rung { padding: 0 0 22px 0; }
+  }
+</style>
+
+<main>
+  <header>
+    <span class="eyebrow">Ťahák · postavené na tomto projekte</span>
+    <h1>Spring Boot Konfigurácia — všetko, čo si prebral, na jednej stránke</h1>
+    <p class="lede">
+      Každá téma nižšie zodpovedá reálnemu, fungujúcemu kódu v <code>SpringBootConfigExample</code> —
+      nie je to len teória. Najprv diagram, potom text, keďže takto sa učíš najlepšie.
+    </p>
+    <nav class="toc">
+      <a href="#p1">F1 Vlastnosti</a><a href="#p2">F2 Typová konfigurácia</a><a href="#p3">F3 Priorita</a>
+      <a href="#p4">F4 Profily</a><a href="#p5">F5 Bezstavovosť</a><a href="#p6">F6 Auto-konfigurácia</a>
+      <a href="#cache">Cache</a><a href="#mapstruct">MapStruct</a><a href="#openapi">OpenAPI</a>
+      <a href="#boot4">Boot 4</a><a href="#flash">Rýchle opakovanie</a>
+    </nav>
+  </header>
+
+  <section id="p1">
+    <div class="topic-head"><span class="pill">FÁZA 1</span><h2>Vkladanie hodnôt (property injection) — základy</h2></div>
+    <div class="card">
+      <p class="explain"><b>Podstata:</b> konfigurácia žije mimo Java kódu, v <code>application.properties</code> (plochý zápis, bodkami oddelené kľúče) alebo <code>application.yml</code> (vnorený zápis, tie isté dáta). Hodnotu si vytiahneš do premennej pomocou <code>@Value("${kluc:default}")</code>.</p>
+      <div class="diagram">
+        <div class="box">application.yml<span class="cap">app.payment.timeout-ms: 3000</span></div>
+        <span class="arrow">→</span>
+        <div class="box accent">@Value("${app.payment.timeout-ms}")<span class="cap">pole / konštruktor / setter</span></div>
+        <span class="arrow">→</span>
+        <div class="box good">int timeoutMs = 3000<span class="cap">obyčajná Java premenná</span></div>
+      </div>
+      <div class="callout good"><span class="tag">Pravidlo</span><span class="body"><code>${kluc:default}</code> — ak kľúč chýba, použije sa hodnota za dvojbodkou namiesto pádu aplikácie.</span></div>
+      <div class="codeblock">
+        <div class="file">config/ValueInjectionDemo.java</div>
+        <pre><code><span class="ann">@Value</span>(<span class="ph">"${greeting.message:Hello, default value!}"</span>)
+private String greetingMessage;   <span class="cm">// kľúč nie je nastavený, použije sa default text</span>
+
+<span class="ann">@Value</span>(<span class="ph">"${server.port}"</span>)
+private int serverPort;           <span class="cm">// bez defaultu -- ak by chýbal, hlasno by to spadlo</span>
+
+public ValueInjectionDemo(<span class="ann">@Value</span>(<span class="ph">"${spring.application.name}"</span>) String name) {
+    this.constructorInjectedAppName = name;   <span class="cm">// vloženie cez konštruktor</span>
+}</code></pre>
+      </div>
+      <p class="explain muted">Vhodné pre jednotlivé hodnoty. Keď máš viac ako 2-3 súvisiace kľúče, prejdi na Fázu 2.</p>
+    </div>
+  </section>
+
+  <section id="p2">
+    <div class="topic-head"><span class="pill">FÁZA 2</span><h2>@ConfigurationProperties — typovo bezpečná konfigurácia</h2></div>
+    <div class="card">
+      <p class="explain"><b>Podstata:</b> namiesto rozhádzaných <code>@Value</code> anotácií naviažeš celý strom YAML kľúčov na jeden validovaný, nemenný Java objekt. Java <code>record</code> ti toto dá takmer zadarmo.</p>
+      <div class="diagram">
+        <div class="box">app.payment.*<span class="cap">strom v YAML</span></div>
+        <span class="arrow">→</span>
+        <div class="box accent">record Payment(apiUrl, timeoutMs)<span class="cap">viazanie cez konštruktor</span></div>
+        <span class="arrow">→</span>
+        <div class="box good">@NotBlank / @Positive<span class="cap">kontrola pri štarte</span></div>
+      </div>
+      <div class="callout warn">
+        <span class="tag">Chyba, ktorú sme reálne vyskúšali</span>
+        <span class="body"><code>@ConfigurationProperties record</code> <b>nie je</b> sám o sebe bean. Musíš ho zaregistrovať cez <code>@EnableConfigurationProperties(AppProperties.class)</code> na hlavnej triede. Lákavá "oprava" — pridať namiesto toho <code>@Component</code> — to v skutočnosti <b>pokazí</b>: Spring sa potom pokúsi parametre konštruktora <i>autowirovať</i> (hľadá bean typu <code>Payment</code> v kontexte) namiesto toho, aby ich <i>naviazal</i> z YAML, a štart zlyhá s chybou "No beans of 'Payment' type found." Túto presnú chybu sme si aj vyskúšali naživo.</span>
+      </div>
+      <div class="callout good"><span class="tag">Prečo je "fail fast" dôležité</span><span class="body">Zlá/chýbajúca konfigurácia vyhodí jasnú chybu hneď pri <b>štarte</b> aplikácie, namiesto matúcej NullPointerException niekde v produkcii o tri requesty neskôr.</span></div>
+      <div class="codeblock">
+        <div class="file">config/AppProperties.java</div>
+        <pre><code><span class="ann">@Validated</span>
+<span class="ann">@ConfigurationProperties</span>(prefix = <span class="ph">"app"</span>)
+public record AppProperties(
+        <span class="ann">@NotNull</span> <span class="ann">@Valid</span> Payment payment,
+        <span class="ann">@NotNull</span> <span class="ann">@Valid</span> Mail mail) {
+
+    public record Payment(
+            <span class="ann">@NotBlank</span>(message = <span class="ph">"app.payment.api-url must be set"</span>) String apiUrl,
+            <span class="ann">@Positive</span>(message = <span class="ph">"...musí byť kladné číslo"</span>) int timeoutMs) {}
+}</code></pre>
+      </div>
+      <div class="codeblock">
+        <div class="file">SpringBootConfigExampleApplication.java</div>
+        <pre><code><span class="ann">@SpringBootApplication</span>
+<span class="ann">@EnableConfigurationProperties</span>(AppProperties.class)   <span class="cm">// toto je tá registrácia -- nutná</span>
+public class SpringBootConfigExampleApplication { ... }</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="p3">
+    <div class="topic-head"><span class="pill">FÁZA 3</span><h2>Priorita zdrojov — kto vyhrá, keď je ten istý kľúč nastavený dvakrát</h2></div>
+    <div class="card">
+      <p class="explain"><b>Podstata:</b> tú istú vlastnosť môžeš nastaviť na šiestich rôznych miestach. Nižšie položky sú predvolené hodnoty, vyššie sú prepísania (override). Zľava doprava, vpravo vždy vyhráva.</p>
+      <div class="diagram column">
+        <div class="ladder">
+          <div class="rung"><span class="n">1</span><span class="name">application.yml</span><span class="d">predvolené, v jar-i</span></div>
+          <div class="rung"><span class="n">2</span><span class="name">application-{profile}.yml</span><span class="d">v jar-i, podľa profilu</span></div>
+          <div class="rung"><span class="n">3</span><span class="name">Premenné prostredia</span><span class="d">to, čo nastaví Docker/K8s</span></div>
+          <div class="rung"><span class="n">4</span><span class="name">JVM -D flagy</span><span class="d">CI / pipeline</span></div>
+          <div class="rung win"><span class="n">5</span><span class="name">CLI --argumenty</span><span class="d">vyhráva vždy</span></div>
+        </div>
+      </div>
+      <div class="callout warn">
+        <span class="tag">Chyba, ktorú sme reálne vyskúšali</span>
+        <span class="body">Zakomentovanie kľúča v <code>application-prod.yml</code> ho <b>nespraví</b> "chýbajúcim" — jednoducho spadne späť na to, čo už definuje <code>application.yml</code> (základný súbor), pretože profilové súbory sa iba <i>prekrývajú</i> cez základ, nenahrádzajú ho úplne. Dokázali sme si to: po vymazaní <code>api-url</code> z prod profilu appka naštartovala úplne v pohode, lebo potichu zabral sandbox URL zo základného súboru.</span>
+      </div>
+      <div class="codeblock">
+        <div class="file">sleduj, ako ten istý kľúč vyhráva, jeden override za druhým</div>
+        <pre><code>mvnw.cmd spring-boot:run                                  <span class="cm"># port 8080, z application.yml</span>
+SET SERVER_PORT=8081 &amp; mvnw.cmd spring-boot:run           <span class="cm"># 8081 -- env premenná porazí application.yml</span>
+mvnw.cmd spring-boot:run -Dspring-boot.run.jvmArguments=-Dserver.port=8082   <span class="cm"># 8082</span>
+mvnw.cmd spring-boot:run -Dspring-boot.run.arguments=--server.port=8083     <span class="cm"># 8083 -- vyhráva</span></code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="p4">
+    <div class="topic-head"><span class="pill">FÁZA 4</span><h2>Profily — čo tam patrí a čo nie</h2></div>
+    <div class="card">
+      <div class="grid2">
+        <div class="diagram column">
+          <div class="stack">
+            <div class="layer hi">application.yml <span class="cap">— spoločný základ</span></div>
+            <div class="layer">application-dev.yml <span class="cap">— H2, DEBUG logy, sandbox URL</span></div>
+            <div class="layer">application-stage.yml <span class="cap">— Postgres, sandbox URL</span></div>
+            <div class="layer">application-prod.yml <span class="cap">— Postgres, reálne URL cez env premennú</span></div>
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div class="callout good"><span class="tag">Patrí sem</span><span class="body">Iba infraštruktúra: pripojenie na DB, externé URL, úroveň logovania.</span></div>
+          <div class="callout warn"><span class="tag">Nikdy</span><span class="body">Biznis logika vetvená podľa názvu profilu, alebo natvrdo zapísané heslo. Použi <code>${ENV_VAR}</code>, nikdy doslovnú hodnotu.</span></div>
+        </div>
+      </div>
+      <p class="explain muted">Pravidlo: JAR súbor musí byť bit po bite rovnaký naprieč dev/stage/prod. Mení sa iba <i>externá</i> konfigurácia okolo neho.</p>
+      <div class="codeblock">
+        <div class="file">application-prod.yml</div>
+        <pre><code>spring:
+  datasource:
+    username: <span class="ph">${DB_USERNAME}</span>   <span class="cm">// žiadna doslovná hodnota ani default -- musí prísť z env</span>
+    password: <span class="ph">${DB_PASSWORD}</span>
+app:
+  payment:
+    api-url: <span class="ph">${PAYMENT_API_URL}</span></code></pre>
+      </div>
+      <div class="codeblock">
+        <div class="file">profile/ProfileAntiPatternDemo.java</div>
+        <pre><code><span class="cm">// SPRÁVNE: kód sa nikdy nepýta, ktorý profil je aktívny</span>
+public String correctUsage() {
+    return <span class="ph">"Calling payment gateway at: "</span> + appProperties.payment().apiUrl();
+}
+<span class="cm">// ZLE (v reálnom súbore len ako zakomentovaný príklad):</span>
+<span class="cm">// if (environment.acceptsProfiles(Profiles.of("dev"))) { skipValidation(); }</span></code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="p5">
+    <div class="topic-head"><span class="pill">FÁZA 5</span><h2>Bezstavová architektúra (stateless)</h2></div>
+    <div class="card">
+      <p class="explain"><b>Podstata:</b> Spring beany (<code>@Service</code>, <code>@Component</code>) sú <b>singletony</b> — jedna zdieľaná inštancia obsluhuje všetkých používateľov naraz. Akékoľvek meniteľné pole v triede je potichu <i>globálny</i> stav.</p>
+      <div class="diagram">
+        <div class="box warn">Request používateľa A</div>
+        <div class="box warn">Request používateľa B</div>
+        <div class="box warn">Request používateľa C</div>
+      </div>
+      <div class="diagram">
+        <span class="arrow">↘ ↓ ↙</span>
+      </div>
+      <div class="diagram">
+        <div class="box accent" style="flex:1 1 100%;">JEDNA singleton inštancia beanu<span class="cap">meniteľné pole tu je zdieľané medzi A, B aj C naraz</span></div>
+      </div>
+      <div class="callout good"><span class="tag">Prečo na tom záleží</span><span class="body">Iba naozaj bezstavové beany ti umožnia spustiť 10 kópií tej istej JAR-ky za load balancerom — ktorákoľvek inštancia vie odpovedať na ktorýkoľvek request.</span></div>
+      <div class="codeblock">
+        <div class="file">profile/StatelessVsStatefulDemo.java</div>
+        <pre><code><span class="cm">// ANTI-PATTERN (v reálnom súbore zakomentované, nikdy takto nerob):</span>
+<span class="cm">// private String lastRequestedUserName;   // zdieľané VŠETKÝMI requestami</span>
+<span class="cm">// public void rememberUser(String u){ this.lastRequestedUserName = u; }</span>
+
+<span class="cm">// BEZPEČNÉ: iba na čítanie, nastavené raz pri načítaní triedy, nikdy sa nemení</span>
+private static final Map&lt;String, String&gt; STATUS_DESCRIPTIONS =
+        Map.of(<span class="ph">"PENDING"</span>, <span class="ph">"Awaiting confirmation"</span>, <span class="ph">"PAID"</span>, <span class="ph">"Payment received"</span>);</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="p6">
+    <div class="topic-head"><span class="pill">FÁZA 6</span><h2>Auto-konfigurácia a podmienené beany — vysvetlené pomaly</h2></div>
+    <div class="card">
+      <p class="explain"><b>Aký problém to rieši:</b> bez auto-konfigurácie by si musel ručne napísať <code>@Bean</code> metódu pre úplne každý kúsok infraštruktúry, čo appka potrebuje — <code>DataSource</code>, JSON mapper, dispatcher pre web server, cache manager — aj keď v 90% prípadov je "očividný" default presne to, čo chceš. Auto-konfigurácia znamená, že Spring Boot <b>tieto @Bean metódy už napísal</b> za teba, schované vo vlastných jar súboroch frameworku — akurát sa pri tvojom štarte musí rozhodnúť, či každú z nich naozaj zapne.</p>
+
+      <p class="explain"><b>Ako sa to rozhodnutie deje, krok po kroku:</b> Spring Boot má v sebe stovky vopred napísaných <code>@Configuration</code> tried, jednu pre každú funkciu (napr. <code>DataSourceAutoConfiguration</code>, <code>CacheAutoConfiguration</code>...). Pri štarte appky Spring prejde <b>úplne každú jednu</b> z nich a skontroluje jej <code>@Conditional...</code> anotácie. Iba ak <b>všetky</b> podmienky na danej triede povedia "áno", Spring ju naozaj spustí a vytvorí jej beany. Ak čo i len jedna podmienka povie "nie", celá trieda sa potichu preskočí — žiadna chyba, žiadny log, jednoducho sa správa, akoby tá trieda vôbec neexistovala.</p>
+
+      <div class="diagram column">
+        <div class="stack">
+          <div class="layer">Spring Boot má na svojom classpath stovky týchto vopred napísaných tried</div>
+          <div class="layer hi">Pre každú z nich: splnili sa VŠETKY jej @Conditional podmienky? <span class="cap">@ConditionalOnClass · @ConditionalOnProperty · @ConditionalOnMissingBean</span></div>
+          <div class="layer">ÁNO → trieda sa spustí, jej @Bean metódy sa vykonajú, bean sa pridá do kontextu</div>
+          <div class="layer">NIE → úplne preskočená, akoby nikdy nebola napísaná</div>
+        </div>
+      </div>
+
+      <p class="explain">Dve podmienky, s ktorými sa stretneš neustále:</p>
+      <div class="grid2">
+        <div class="callout good"><span class="tag">@ConditionalOnClass</span><span class="body">"Je táto Java trieda prítomná na classpath?" — v skutočnosti sa pýta: pridal si správnu závislosť do <code>pom.xml</code>?</span></div>
+        <div class="callout good"><span class="tag">@ConditionalOnProperty</span><span class="body">"Má prostredie túto presnú vlastnosť nastavenú na túto presnú hodnotu?" — číta <code>application.yml</code>, profilové súbory, env premenné, úplne rovnako ako vždy.</span></div>
+      </div>
+
+      <p class="explain"><b>Poďme si prejsť naše vlastné dva príklady beanov</b> v <code>config/CustomAutoConfiguration.java</code>, v oboch profiloch, čo skutočne máme:</p>
+
+      <div class="codeblock">
+        <div class="file">config/CustomAutoConfiguration.java</div>
+        <pre><code><span class="ann">@Bean</span>
+<span class="ann">@ConditionalOnProperty</span>(prefix = <span class="ph">"app.mail"</span>, name = <span class="ph">"enabled"</span>, havingValue = <span class="ph">"true"</span>)
+public MailNotifier mailNotifier() { return new MailNotifier(); }
+
+<span class="ann">@Bean</span>
+<span class="ann">@ConditionalOnClass</span>(name = <span class="ph">"org.h2.Driver"</span>)
+public String h2AvailabilityMarker() { return <span class="ph">"H2 detected"</span>; }</code></pre>
+      </div>
+
+      <div class="table-scroll" style="overflow-x:auto;">
+        <table class="decision-table">
+          <thead><tr><th>Profil</th><th>app.mail.enabled</th><th>org.h2.Driver na classpath?</th><th>bean mailNotifier existuje?</th><th>bean h2AvailabilityMarker existuje?</th></tr></thead>
+          <tbody>
+            <tr><td>dev</td><td>false</td><td class="yes">áno (pom.xml)</td><td class="no">NIE</td><td class="yes">ÁNO</td></tr>
+            <tr><td>prod</td><td>true</td><td class="yes">áno (pom.xml)</td><td class="yes">ÁNO</td><td class="yes">ÁNO</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="explain muted">Ten istý skompilovaný JAR, ten istý kód, spustený dvakrát s inou hodnotou <code>app.mail.enabled</code> — a reálny Java objekt buď existuje v pamäti, alebo neexistuje. Presne tento jeden YAML flag je celý mechanizmus. Nič tajomnejšie sa tu nedeje.</p>
+
+      <p class="explain"><b>Únikový východ "exclude":</b> niekedy je vlastný automatický odhad Spring Boota zlý pre to, čo potrebuješ — napr. chceš si <code>DataSource</code> postaviť úplne ručne namiesto toho, aby ho Boot poskladal z <code>spring.datasource.*</code>. <code>@SpringBootApplication(exclude = {DataSourceAutoConfiguration.class})</code> povie Springu "túto konkrétnu auto-konfiguračnú triedu ani nevyhodnocuj" — silnejšie a priamejšie ako dúfať, že sa podmienka náhodou nesplní.</p>
+      <div class="codeblock">
+        <div class="file">SpringBootConfigExampleApplication.java</div>
+        <pre><code><span class="cm">// v reálnom súbore zakomentované -- tento projekt CHCE auto DataSource</span>
+<span class="cm">// @SpringBootApplication(exclude = { DataSourceAutoConfiguration.class })</span></code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="cache">
+    <div class="topic-head"><span class="pill">CACHE</span><h2>Cachovanie v REST službe</h2></div>
+    <div class="card">
+      <p class="explain"><b>Podstata:</b> <code>@Cacheable</code> pri "hit" úplne preskočí telo metódy. <code>@CachePut</code> vždy spustí metódu a obnoví cache. <code>@CacheEvict</code> vymaže jeden záznam (alebo všetky, s <code>allEntries = true</code>).</p>
+      <div class="diagram">
+        <div class="box">GET /products/1</div>
+        <span class="arrow">→</span>
+        <div class="box accent">kontrola @Cacheable</div>
+        <span class="arrow">→</span>
+        <div class="box good">HIT → vráti z cache<span class="cap">žiadne volanie DB</span></div>
+      </div>
+      <div class="diagram">
+        <div class="box"></div>
+        <div class="box"></div>
+        <div class="box warn">MISS → ide do DB → uloží do cache</div>
+      </div>
+      <div class="callout warn">
+        <span class="tag">Súvisí s Fázou 5</span>
+        <span class="body">Cache v pamäti (<code>ConcurrentMapCacheManager</code>) žije na hepe <b>jednej</b> inštancie. Spusti 3 inštancie za load balancerom a cache inštancie A zastará vo chvíli, keď inštancia B niečo zapíše — presne preto reálne nasadenia používajú <b>Redis</b> (jednu zdieľanú cache pre všetky inštancie).</span>
+      </div>
+      <div class="codeblock">
+        <div class="file">service/ProductService.java</div>
+        <pre><code><span class="ann">@Cacheable</span>(cacheNames = <span class="ph">"products"</span>, key = <span class="ph">"#id"</span>)
+public ProductDto getProduct(Long id) { ... }              <span class="cm">// pri hit-e sa úplne preskočí</span>
+
+<span class="ann">@CachePut</span>(cacheNames = <span class="ph">"products"</span>, key = <span class="ph">"#result.id()"</span>)
+public ProductDto createProduct(ProductDto p) { ... }       <span class="cm">// vždy sa spustí, obnoví cache</span>
+
+<span class="ann">@CacheEvict</span>(cacheNames = <span class="ph">"products"</span>, key = <span class="ph">"#id"</span>)
+public void deleteProduct(Long id) { ... }                  <span class="cm">// vymaže jeden záznam</span></code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="mapstruct">
+    <div class="topic-head"><span class="pill">DTO</span><h2>MapStruct — mapovanie Entity ↔ DTO</h2></div>
+    <div class="card">
+      <p class="explain"><b>Podstata:</b> nikdy nevracaj JPA <code>@Entity</code> priamo z controllera. Namiesto toho ju namapuj na DTO — MapStruct ti tento mapovací kód vygeneruje <i>sám</i>, už pri kompilácii.</p>
+      <div class="diagram">
+        <div class="box">Product (JPA entita)<span class="cap">má polia iba pre DB</span></div>
+        <span class="arrow">→</span>
+        <div class="box accent">ProductMapper<span class="cap">vygenerovaný pri kompilácii</span></div>
+        <span class="arrow">→</span>
+        <div class="box good">ProductDto<span class="cap">čo naozaj vidí klient</span></div>
+      </div>
+      <div class="callout good"><span class="tag">Prečo je to "zadarmo"</span><span class="body">Na rozdiel od ModelMapper/Dozer (reflexia za behu), MapStruct vygeneruje obyčajnú Java triedu — presne ten kód, čo by si napísal ručne — takže za behu aplikácie nestojí nič navyše.</span></div>
+      <div class="codeblock">
+        <div class="file">mapper/ProductMapper.java</div>
+        <pre><code><span class="ann">@Mapper</span>(componentModel = <span class="ph">"spring"</span>)
+public interface ProductMapper {
+    ProductDto toDto(Product product);
+    Product toEntity(ProductDto dto);
+}
+<span class="cm">// vygenerovaný výstup: target/generated-sources/.../ProductMapperImpl.java</span>
+<span class="cm">// dto.setName(product.getName()) -- presne to, čo by si napísal ručne</span></code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="openapi">
+    <div class="topic-head"><span class="pill">API</span><h2>OpenAPI / Swagger</h2></div>
+    <div class="card">
+      <p class="explain"><b>Podstata:</b> springdoc si prečíta tvoje controllery a DTO a automaticky vygeneruje dokumentáciu API — nikdy nepíšeš spec súbor ručne.</p>
+      <div class="diagram">
+        <div class="box">@RestController + DTO<span class="cap">tvoj kód</span></div>
+        <span class="arrow">→</span>
+        <div class="box accent">/v3/api-docs<span class="cap">vygenerovaný JSON spec</span></div>
+        <span class="arrow">→</span>
+        <div class="box good">/swagger-ui.html<span class="cap">interaktívna stránka</span></div>
+      </div>
+      <div class="codeblock">
+        <div class="file">web/ProductController.java</div>
+        <pre><code><span class="ann">@Tag</span>(name = <span class="ph">"Products"</span>)
+<span class="ann">@RestController</span>
+<span class="ann">@RequestMapping</span>(<span class="ph">"/api/products"</span>)
+public class ProductController {
+    <span class="ann">@Operation</span>(summary = <span class="ph">"Fetch a product"</span>)
+    <span class="ann">@GetMapping</span>(<span class="ph">"/{id}"</span>)
+    public ProductDto getProduct(@PathVariable Long id) { ... }
+}</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="boot4">
+    <div class="topic-head"><span class="pill">v4</span><h2>Spring Boot 4 — overené, nie odhadnuté</h2></div>
+    <div class="card">
+      <p class="explain muted">Fakty nižšie sme si overili priamo v reálnych jar súboroch tohto projektu, nie odhadom.</p>
+      <div class="callout warn"><span class="tag">Premenované</span><span class="body"><code>spring-boot-starter-web</code> → <code>spring-boot-starter-webmvc</code> (Boot 4 podporuje viacero web stackov, takže názov startera je teraz explicitný).</span></div>
+      <div class="callout warn"><span class="tag">Odstránené</span><span class="body"><code>H2ConsoleAutoConfiguration</code> úplne zmizla — <code>spring.h2.console.enabled=true</code> je teraz tichý no-op. H2 ako obyčajný JDBC datasource stále funguje bez problémov.</span></div>
+      <div class="callout good"><span class="tag">Zjednodušené</span><span class="body"><code>record</code> s jedným konštruktorom sa automaticky viaže cez konštruktor — anotácia <code>@ConstructorBinding</code> už nie je potrebná.</span></div>
+    </div>
+  </section>
+
+  <section id="flash">
+    <div class="topic-head"><span class="pill">OPAKOVANIE</span><h2>Rýchle opakovanie — zakry odpoveď, povedz ju nahlas</h2></div>
+    <div class="flash">
+      <div class="f"><div class="q">Zdroj s najvyššou prioritou?</div><div class="a">Argumenty príkazového riadku (<code>--server.port=...</code>).</div></div>
+      <div class="f"><div class="q">Prečo nemôže byť <code>@Bean</code> priamo na triede <code>AppProperties</code>?</div><div class="a"><code>@Bean</code> je anotácia na metódu, nie na triedu.</div></div>
+      <div class="f"><div class="q">Čo sa pokazí, keď pridáš <code>@Component</code> na <code>@ConfigurationProperties</code> record viazaný cez konštruktor?</div><div class="a">Spring sa pokúsi autowirovať parametre konštruktora ako beany namiesto viazania z YAML → štart zlyhá.</div></div>
+      <div class="f"><div class="q">Kam patria tajomstvá (secrets)?</div><div class="a">Iba do premenných prostredia — nikdy ako doslovná hodnota v žiadnom <code>application-*.yml</code>.</div></div>
+      <div class="f"><div class="q">Prečo sú singleton beany nebezpečné pre stav?</div><div class="a">Jedna inštancia obsluhuje všetkých používateľov naraz — meniteľné pole je zdieľaný, globálny stav.</div></div>
+      <div class="f"><div class="q">Rozdiel medzi <code>@Cacheable</code> a <code>@CachePut</code>?</div><div class="a"><code>@Cacheable</code> pri "hit" preskočí metódu; <code>@CachePut</code> vždy spustí metódu a obnoví cache.</div></div>
+      <div class="f"><div class="q">Prečo MapStruct nestojí za behu aplikácie nič navyše?</div><div class="a">Vygeneruje obyčajný Java mapovací kód pri kompilácii — žiadna reflexia.</div></div>
+      <div class="f"><div class="q">Zakomentovanie kľúča v profilovom súbore — spraví ho to "nenastaveným"?</div><div class="a">Nie — spadne späť na to, čo už definuje základný <code>application.yml</code>.</div></div>
+    </div>
+  </section>
+
+  <footer>Postavené na <code>SpringBootConfigExample</code> — každý diagram vyššie zodpovedá reálnemu, odskúšanému kódu a reálnym chybám, ktoré sme si v tomto projekte vyskúšali naživo. Anglická verzia: <code>exam-summary-en.html</code>.</footer>
+</main>

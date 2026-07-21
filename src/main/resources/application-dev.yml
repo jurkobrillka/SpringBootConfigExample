@@ -1,0 +1,63 @@
+# ================================================================================
+# PHASE 4: DEV PROFILE
+# Loaded ON TOP OF application.yml when spring.profiles.active includes "dev"
+# (the default here - see spring.profiles.active in application.yml).
+#
+# WHAT BELONGS HERE (infrastructure only):
+#   - a local, disposable database (H2 in-memory) instead of a real Postgres
+#   - a sandbox/fake payment gateway URL instead of the real one
+#   - verbose DEBUG/TRACE logging to help you while developing
+#
+# WHAT DOES NOT BELONG HERE:
+#   - business logic switches. Never write code like
+#     `if (env.acceptsProfiles("dev")) { skipValidation(); }` - the JAR must
+#     behave identically everywhere; only its EXTERNAL WIRING changes per
+#     profile. See profile/ProfileAntiPatternDemo.java for a worked example.
+#   - secrets. There happen to be none needed in dev (H2 has no real
+#     credentials), which is exactly the point - compare with
+#     application-prod.yml where every secret is an env var placeholder.
+# ================================================================================
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:devdb;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  h2:
+    console:
+      # SPRING BOOT 4 NOTE (verified against spring-boot-autoconfigure-4.1.0.jar):
+      # H2ConsoleAutoConfiguration - the class that used to turn this property
+      # into a browser-based DB console at /h2-console - has been REMOVED from
+      # spring-boot-autoconfigure entirely in Boot 4. This property is now a
+      # harmless no-op; kept here as a documented example of something that
+      # quietly stopped working across a major version bump, exactly the kind
+      # of change you have to verify rather than assume when upgrading. H2
+      # itself still works fine as a plain JDBC datasource (see spring.datasource
+      # above) - only the web UI console is gone. To inspect the DB by hand,
+      # connect with any JDBC client (e.g. IntelliJ's Database tool) using
+      # jdbc:h2:mem:devdb while the app is running, or add h2's own standalone
+      # console tool as a separate run configuration if you need the browser UI.
+      enabled: true
+      path: /h2-console
+  jpa:
+    hibernate:
+      # fine for a throwaway local DB; NEVER use "update"/"create" in prod
+      # (see application-prod.yml -> ddl-auto: validate)
+      ddl-auto: update
+    show-sql: true
+
+app:
+  payment:
+    # a fake/sandbox endpoint - safe to call as much as you want, no real money moves
+    api-url: https://sandbox.payments.example.com
+    timeout-ms: 3000
+  mail:
+    # don't actually send email from a dev machine
+    enabled: false
+
+logging:
+  level:
+    root: INFO
+    com.tms.springbootconfigexample: DEBUG
+    org.hibernate.SQL: DEBUG
